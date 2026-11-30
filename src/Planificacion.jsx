@@ -8,10 +8,8 @@ import {
   FieldPath,
   getDocs,
   onSnapshot,
-  orderBy,
   query,
   serverTimestamp,
-  Timestamp,
   updateDoc,
   where,
   writeBatch,
@@ -203,7 +201,7 @@ const Avisos = ({ ingrediente }) => (
 );
 
 // --- BODEGA: PLANIFICACIÓN Y CHECKLIST ---
-export function PlanificacionBodega({ session, registros, onRegistrar }) {
+export function PlanificacionBodega({ session, onRegistrar }) {
   const [fecha, setFecha] = useState(hoyISO);
   const [seleccionId, setSeleccionId] = useState(null);
   // Tipo de pan desplegado (uno a la vez, para encontrar rápido la variedad)
@@ -212,6 +210,7 @@ export function PlanificacionBodega({ session, registros, onRegistrar }) {
   // Registro en Bodega directo desde la checklist (sin pasar al formulario)
   const [guardando, setGuardando] = useState(false);
   const { ots, loading } = usePlanificacion(fecha);
+  const registros = useRegistrosDeOts(ots.map((o) => o.otNumber));
   useEffect(() => {
     setErrorMsg('');
   }, [seleccionId]);
@@ -783,23 +782,45 @@ const usePlanificacionRango = (desde, hasta) => {
   return { ots, loading };
 };
 
-// Registros de las etapas desde el día anterior al rango, en tiempo real
-const useRegistrosDesde = (desde) => {
+// Registros de las etapas de esas OT, en tiempo real (del más nuevo al más
+// antiguo). Se leen solo los de las OT planificadas, no todos los del
+// período: leer todos gastaba la cuota diaria de lecturas de Firestore.
+const POR_CONSULTA = 30; // máximo de valores de un "in" de Firestore
+export const useRegistrosDeOts = (otNumbers) => {
   const [registros, setRegistros] = useState([]);
+  const clave = [...new Set(otNumbers.map(String))].sort().join(',');
   useEffect(() => {
-    const inicio = new Date(`${desde}T00:00:00`);
-    inicio.setDate(inicio.getDate() - 1);
-    const q = query(
-      collection(db, COL_OTS),
-      where('createdAt', '>=', Timestamp.fromDate(inicio)),
-      orderBy('createdAt', 'desc')
+    const lista = clave ? clave.split(',') : [];
+    if (!lista.length) {
+      setRegistros([]);
+      return undefined;
+    }
+    const partes = [];
+    for (let i = 0; i < lista.length; i += POR_CONSULTA) {
+      partes.push(lista.slice(i, i + POR_CONSULTA));
+    }
+    const porParte = partes.map(() => []);
+    const publicar = () =>
+      setRegistros(
+        porParte
+          .flat()
+          .sort(
+            (a, b) =>
+              (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0)
+          )
+      );
+    const bajas = partes.map((parte, i) =>
+      onSnapshot(
+        query(collection(db, COL_OTS), where('otNumber', 'in', parte)),
+        (snap) => {
+          porParte[i] = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          publicar();
+        },
+        (err) => console.error('Error al obtener OTs:', err)
+      )
     );
-    return onSnapshot(
-      q,
-      (snap) => setRegistros(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
-      (err) => console.error('Error al obtener OTs:', err)
-    );
-  }, [desde]);
+    return () => bajas.forEach((baja) => baja());
+  }, [clave]);
   return registros;
 };
 
@@ -813,7 +834,7 @@ export function AdminLotes() {
   const [grupoAbierto, setGrupoAbierto] = useState(null);
 
   const { ots, loading } = usePlanificacionRango(desde, hasta);
-  const registros = useRegistrosDesde(desde);
+  const registros = useRegistrosDeOts(ots.map((o) => o.otNumber));
   const posteriores = useMemo(
     () => mapaEtapasPosteriores(registros),
     [registros]

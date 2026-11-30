@@ -3,9 +3,7 @@ import imageCompression from 'browser-image-compression';
 import {
   collection,
   addDoc,
-  onSnapshot,
   query,
-  orderBy,
   serverTimestamp,
   where,
   getDocs,
@@ -13,7 +11,6 @@ import {
   updateDoc,
   doc,
   runTransaction,
-  Timestamp,
 } from 'firebase/firestore';
 import {
   ref,
@@ -70,9 +67,6 @@ import { completarEtapasAnteriores, quitarAutomatico } from './autoEtapas';
 // Contraseña numérica del Panel Administrador SAP (y de la etapa Control SAP)
 const ADMIN_PIN = '2640';
 
-// Los teléfonos de planta solo necesitan los registros recientes (para saber
-// qué OT de la planificación ya avanzaron); así la app carga más rápido.
-const DIAS_RECIENTES = 21;
 
 // Nombre de operario: solo letras (con tildes y ñ) y espacios, mínimo 2 letras
 const NOMBRE_VALIDO = /^\p{L}[\p{L} ]*\p{L}$/u;
@@ -326,7 +320,6 @@ const TarjetaOt = ({ info, amasado, horneado, packing, origen, resumenCalidad })
 
 export default function App() {
   const [session, setSession] = useState(null);
-  const [ots, setOts] = useState([]);
 
   // Formulario Operario
   const [numOt, setNumOt] = useState('');
@@ -715,24 +708,6 @@ export default function App() {
     setCarrosCorr((lista) =>
       lista.map((c, j) => (j === i ? { ...c, [campo]: valor } : c))
     );
-
-  // Registros recientes (el panel de monitoreo carga los suyos por fecha)
-  useEffect(() => {
-    const desde = new Date();
-    desde.setDate(desde.getDate() - DIAS_RECIENTES);
-    const q = query(
-      collection(db, COL_OTS),
-      where('createdAt', '>=', Timestamp.fromDate(desde)),
-      orderBy('createdAt', 'desc')
-    );
-    return onSnapshot(
-      q,
-      (snapshot) => {
-        setOts(snapshot.docs.map((d) => ({ id: d.id, ...d.data() })));
-      },
-      (err) => console.error('Error al obtener OTs:', err)
-    );
-  }, []);
 
   const handleCapturePhoto = async (e) => {
     const file = e.target.files[0];
@@ -2291,7 +2266,6 @@ export default function App() {
             {session.etapa === 'Bodega' && vistaBodega === 'planificacion' ? (
               <PlanificacionBodega
                 session={session}
-                registros={ots}
                 onRegistrar={(ot) => {
                   setNumOt(ot.otNumber);
                   setCategoriaSel(ot.categoria || '');
