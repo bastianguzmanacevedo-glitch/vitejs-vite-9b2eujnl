@@ -6,8 +6,8 @@ import {
   query,
   serverTimestamp,
   where,
-  getDocs,
-  getDoc,
+  getDocsFromServer,
+  getDocFromServer,
   updateDoc,
   doc,
   runTransaction,
@@ -183,6 +183,16 @@ const ESTILO_INPUT =
 const ESTILO_LABEL =
   'block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5';
 
+const MSJ_SIN_CONEXION =
+  'No se pudo buscar la OT: revisa la señal o el WiFi y vuelve a escribir el número.';
+
+const AvisoSinConexion = () => (
+  <div className="p-4 bg-red-50 border border-red-200 text-red-800 text-sm rounded-2xl flex items-center gap-3">
+    <AlertTriangle className="w-5 h-5 shrink-0 text-red-600" />
+    {MSJ_SIN_CONEXION}
+  </div>
+);
+
 // Datos que la OT trae de Amasado (y de Horneado), para no volver a escribirlos
 const TarjetaOt = ({ info, amasado, horneado, packing, origen, resumenCalidad }) => {
   if (!info) {
@@ -198,12 +208,13 @@ const TarjetaOt = ({ info, amasado, horneado, packing, origen, resumenCalidad })
       <p className="text-xs text-slate-400 font-medium -mt-2">Buscando la OT...</p>
     );
   }
+  if (info.error) return <AvisoSinConexion />;
   if (!origen) {
     return (
       <div className="p-4 bg-amber-50 border border-amber-200 text-amber-900 text-sm rounded-2xl flex items-center gap-3">
         <AlertTriangle className="w-5 h-5 shrink-0 text-amber-600" />
         No se encontró esta OT en Amasado ni en la planificación. Revisa el
-        número.
+        número y, si está bien, elige el pan de la OT.
       </div>
     );
   }
@@ -508,9 +519,11 @@ export default function App() {
     CATALOGO_PAN[infoVigente.plan.categoria]?.includes(infoVigente.plan.variedad)
       ? infoVigente.plan
       : null;
-  // Solo si la OT no está en la planificación se elige el pan a mano
+  // El pan se elige a mano solo si no se puede saber: en Bodega y Amasado,
+  // cuando la OT no está en la planificación; en las etapas siguientes,
+  // cuando tampoco hay registros con el pan (así nunca queda "No especificada")
   const elegirPanAMano =
-    pideCarro && !planOt && !!infoVigente && !infoVigente.cargando;
+    otCargada && !infoVigente.error && (pideCarro ? !planOt : !datosOt);
 
   const categoriaEfectiva = usaDatosAmasado ? datosOt?.categoria : categoriaSel;
   const tipoCantidad = CATEGORIAS_EN_LATAS.includes(categoriaEfectiva)
@@ -529,7 +542,9 @@ export default function App() {
     setSuccessMsg('');
     setErrorMsg('');
     if (!etapaActual) return;
-    const ultima = leerUltimaVariedad(etapaActual);
+    // Las etapas siguientes no parten con un pan: lo toman de la OT o se
+    // elige a mano cada vez
+    const ultima = pideCarro ? leerUltimaVariedad(etapaActual) : {};
     const categoria = CATALOGO_PAN[ultima.categoria] ? ultima.categoria : '';
     setCategoriaSel(categoria);
     setVariedadSel(
@@ -547,9 +562,11 @@ export default function App() {
     const t = setTimeout(async () => {
       setInfoOt({ otNumber: ot, cargando: true, registros: [], plan: null });
       try {
+        // Siempre desde el servidor: sin conexión, Firestore puede devolver
+        // una lista vacía y la OT parecería no tener registros ni plan
         const [regs, plan] = await Promise.all([
-          getDocs(query(collection(db, COL_OTS), where('otNumber', '==', ot))),
-          getDoc(doc(db, COL_PLANIFICACION, ot)),
+          getDocsFromServer(query(collection(db, COL_OTS), where('otNumber', '==', ot))),
+          getDocFromServer(doc(db, COL_PLANIFICACION, ot)),
         ]);
         if (cancelado) return;
         const registros = regs.docs
@@ -568,7 +585,7 @@ export default function App() {
       } catch (err) {
         console.error('No se pudo buscar la OT:', err);
         if (!cancelado) {
-          setInfoOt({ otNumber: ot, cargando: false, registros: [], plan: null });
+          setInfoOt({ otNumber: ot, cargando: false, registros: [], plan: null, error: true });
         }
       }
     }, 400);
@@ -836,6 +853,10 @@ export default function App() {
       { carro: '', cantidad: '' },
     ]);
     setInfoOt(null);
+    if (!pideCarro) {
+      setCategoriaSel('');
+      setVariedadSel('');
+    }
   };
 
   // Packing con varios carros: los carros que Amasado no tenía se agregan a
@@ -917,8 +938,13 @@ export default function App() {
     if (etapa === 'Amasado' && !FORMATO_CARRO.test(carro)) {
       return setErrorMsg('El N° de carro debe ser un número o carros separados por guion, ej. 03-02');
     }
-    if (pideCarro && infoVigente?.cargando) {
+    if (!infoVigente || infoVigente.cargando) {
       return setErrorMsg('Espera un momento: se está buscando la OT');
+    }
+    if (infoVigente.error) return setErrorMsg(MSJ_SIN_CONEXION);
+    // Nunca se guarda una OT sin pan: si no sale de la OT, se elige a mano
+    if (elegirPanAMano && (!categoriaSel || !variedadSel)) {
+      return setErrorMsg('Selecciona el tipo de pan y la variedad de la OT');
     }
     if (pideAmasado) {
       const lista = amFaltaDoble ? amFalta : amFalta.slice(0, 1);
@@ -942,7 +968,7 @@ export default function App() {
       const errorTotal = errorTotalOt(lista.map((c) => c.cantidad), tipoCantidad);
       if (errorTotal) return setErrorMsg(`${errorTotal}. Revisa el dato.`);
     }
-    if (etapa === 'Amasado' && (!categoriaSel || !variedadSel)) {
+    if (pideCarro && (!categoriaSel || !variedadSel)) {
       return setErrorMsg('Selecciona el tipo de pan y la variedad');
     }
     const usaDobleCarro = etapa === 'Amasado' && dobleCarro;
@@ -1137,18 +1163,45 @@ export default function App() {
     });
 
     try {
-      // Todos los registros previos de esta OT (en cualquier etapa)
-      const previos = await getDocs(
-        query(collection(db, COL_OTS), where('otNumber', '==', otNumber))
-      );
+      // Todos los registros previos de esta OT (en cualquier etapa), leídos
+      // del servidor: sin conexión no se guarda nada
+      let previos;
+      try {
+        previos = await getDocsFromServer(
+          query(collection(db, COL_OTS), where('otNumber', '==', otNumber))
+        );
+      } catch (err) {
+        console.error('Sin conexión al guardar:', err);
+        return setErrorMsg(MSJ_SIN_CONEXION);
+      }
       const datosPrevios = previos.docs
         .map((d) => ({ id: d.id, ...d.data() }))
         .sort(
           (a, b) =>
             (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0)
         );
-      const previoAmasado = datosPrevios.find((d) => d.etapa === 'Amasado');
-      const previoHorneado = datosPrevios.find((d) => d.etapa === 'Horneado');
+      // Si una etapa tiene un registro real y uno automático, vale el real
+      const previoDe = (et) =>
+        datosPrevios.find((d) => d.etapa === et && !d.registroAutomatico) ||
+        datosPrevios.find((d) => d.etapa === et);
+      const previoAmasado = previoDe('Amasado');
+      const previoHorneado = previoDe('Horneado');
+
+      // Pan de la OT para las etapas siguientes: de Amasado, de otro registro,
+      // de la planificación o elegido a mano. Si no hay, no se guarda.
+      const origenPan =
+        previoAmasado?.categoria && previoAmasado.categoria !== 'No especificada'
+          ? previoAmasado
+          : datosPrevios.find(
+              (d) => d.categoria && d.categoria !== 'No especificada'
+            ) ||
+            (infoVigente.plan?.categoria ? infoVigente.plan : null) ||
+            (categoriaSel && variedadSel
+              ? { categoria: categoriaSel, variedad: variedadSel }
+              : null);
+      if (usaDatosAmasado && !origenPan) {
+        return setErrorMsg('Selecciona el tipo de pan y la variedad de la OT');
+      }
 
       // Datos de la OT física que faltaban en Amasado y Packing. Si la etapa
       // tiene un registro automático sin datos, se completa ese registro; si
@@ -1545,25 +1598,9 @@ export default function App() {
       let batches = etapa === 'Bodega' ? '' : carro;
       let tipoOrigen = tipoCantidad;
       if (usaDatosAmasado) {
-        const origen =
-          previoAmasado ||
-          datosPrevios.find(
-            (d) => d.categoria && d.categoria !== 'No especificada'
-          );
-        const plan = infoVigente?.plan;
-        if (origen) {
-          categoria = origen.categoria;
-          variedad = origen.variedad;
-          batches = origen.batches ?? '';
-        } else if (plan?.categoria) {
-          categoria = plan.categoria;
-          variedad = plan.variedad;
-          batches = '';
-        } else {
-          categoria = 'No especificada';
-          variedad = 'No especificada';
-          batches = '';
-        }
+        categoria = origenPan.categoria;
+        variedad = origenPan.variedad;
+        batches = origenPan.batches || previoAmasado?.batches || '';
         tipoOrigen = CATEGORIAS_EN_LATAS.includes(categoria)
           ? 'latas'
           : 'unidades';
@@ -2356,6 +2393,8 @@ export default function App() {
                           {planOt.categoria} · {planOt.variedad}
                         </p>
                       </div>
+                    ) : infoVigente?.error ? (
+                      <AvisoSinConexion />
                     ) : (
                       <p className="text-xs text-slate-400 font-medium -mt-2">
                         {infoVigente?.cargando
@@ -2365,18 +2404,19 @@ export default function App() {
                     )
                   )}
 
-                  {pideCarro && (
-                    <>
-                      {elegirPanAMano && (
+                  {elegirPanAMano && (
                       <>
                       <p className="-mb-2 text-xs font-bold text-amber-700">
-                        Esta OT no está en la planificación: elige el pan.
+                        {pideCarro
+                          ? 'Esta OT no está en la planificación: elige el pan.'
+                          : 'No se encontró el pan de esta OT: elígelo según la OT física.'}
                       </p>
                       <div className="grid grid-cols-2 gap-4">
                         <div>
                           <label className={ESTILO_LABEL}>Tipo de Pan</label>
                           <select
                             value={categoriaSel}
+                            required={elegirPanAMano}
                             onChange={(e) => {
                               setCategoriaSel(e.target.value);
                               setVariedadSel('');
@@ -2396,6 +2436,7 @@ export default function App() {
                           <label className={ESTILO_LABEL}>Variedad Exacta</label>
                           <select
                             value={variedadSel}
+                            required={elegirPanAMano}
                             onChange={(e) => setVariedadSel(e.target.value)}
                             disabled={!categoriaSel}
                             className="w-full px-3 py-3 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-amber-500 transition-all disabled:opacity-50"
@@ -2411,8 +2452,10 @@ export default function App() {
                         </div>
                       </div>
                       </>
-                      )}
+                  )}
 
+                  {pideCarro && (
+                    <>
                       <div
                         className={
                           session.etapa === 'Amasado' ? 'grid grid-cols-2 gap-4' : ''
