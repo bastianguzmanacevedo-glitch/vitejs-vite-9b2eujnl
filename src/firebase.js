@@ -33,3 +33,6 @@ export const COL_OPERARIOS = `${PREFIJO}operarios`;
 // lo contado por los bodegueros
 export const COL_CALENDARIO_CONTEOS = `${PREFIJO}inventario_calendario`;
 export const COL_CONTEOS = `${PREFIJO}inventario_conteos`;
+// Galletas: registros de Dosificación, Producción (granel), Decoración y PT,
+// por producto y fecha (sin OT)
+export const COL_GALLETAS = `${PREFIJO}galletas_registros`;

@@ -1,0 +1,1205 @@
+{
+ "generado": "2026-12-01T17:45:01.554Z",
+ "granel": [
+  {
+   "codigo": "6152861",
+   "nombre": "Mini velvet cookie SC",
+   "rendimiento": 408,
+   "materias": [
+    {
+     "codigo": "MP5006",
+     "nombre": "HARINA GALLETERA (1X25 KG)",
+     "cantidad": 6.4,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5007",
+     "nombre": "MANTEQUILLA SIN SAL",
+     "cantidad": 0.8,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5008",
+     "nombre": "MARGARINA HORNEO",
+     "cantidad": 2,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5002",
+     "nombre": "AZUCAR (1x25 kg)",
+     "cantidad": 2.8,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5009",
+     "nombre": "AZUCAR RUBIA (25 KILOS)",
+     "cantidad": 0.5,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5064",
+     "nombre": "HUEVO LIQUIDO LITRO",
+     "cantidad": 1.2,
+     "unidad": "L"
+    },
+    {
+     "codigo": "MP5013",
+     "nombre": "POLVOS DE HORNEAR",
+     "cantidad": 0.04,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5027",
+     "nombre": "BICARBONATO DE SODIO",
+     "cantidad": 0.035,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5050",
+     "nombre": "SAL 25 KG",
+     "cantidad": 0.03,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5035",
+     "nombre": "CACAO EN POLVO 25KG",
+     "cantidad": 0.3,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5066",
+     "nombre": "LACA ROJA",
+     "cantidad": 0.08,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5068",
+     "nombre": "COBERTURA PASTELERIA BLANCO",
+     "cantidad": 1.1,
+     "unidad": "kg"
+    }
+   ]
+  },
+  {
+   "codigo": "615293",
+   "nombre": "Galleta Rizada El Espigal 100 grs",
+   "rendimiento": 1596,
+   "materias": [
+    {
+     "codigo": "MP5006",
+     "nombre": "HARINA GALLETERA (1X25 KG)",
+     "cantidad": 6.2,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5008",
+     "nombre": "MARGARINA HORNEO",
+     "cantidad": 2.3,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5064",
+     "nombre": "HUEVO LIQUIDO LITRO",
+     "cantidad": 2.5,
+     "unidad": "L"
+    },
+    {
+     "codigo": "MP5011",
+     "nombre": "ESENCIA VAINILLA",
+     "cantidad": 0.03,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5022",
+     "nombre": "AZUCAR FLOR (25 KILOS )",
+     "cantidad": 4.2,
+     "unidad": "kg"
+    }
+   ]
+  },
+  {
+   "codigo": "615297",
+   "nombre": "Galleta Mantequilla El Espigal 125 grs",
+   "rendimiento": 2381,
+   "materias": [
+    {
+     "codigo": "MP5006",
+     "nombre": "HARINA GALLETERA (1X25 KG)",
+     "cantidad": 7.3,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5007",
+     "nombre": "MANTEQUILLA SIN SAL",
+     "cantidad": 1.25,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5008",
+     "nombre": "MARGARINA HORNEO",
+     "cantidad": 2.5,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5064",
+     "nombre": "HUEVO LIQUIDO LITRO",
+     "cantidad": 1.7,
+     "unidad": "L"
+    },
+    {
+     "codigo": "MP5021",
+     "nombre": "ESENCIA MANTEQUILLA",
+     "cantidad": 0.025,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5022",
+     "nombre": "AZUCAR FLOR (25 KILOS )",
+     "cantidad": 2.4,
+     "unidad": "kg"
+    }
+   ]
+  },
+  {
+   "codigo": "6153038",
+   "nombre": "Galleta Chunky Red Velvet Nutella 1 El Espigal",
+   "rendimiento": 169,
+   "materias": [
+    {
+     "codigo": "MP5006",
+     "nombre": "HARINA GALLETERA (1X25 KG)",
+     "cantidad": 6.4,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5007",
+     "nombre": "MANTEQUILLA SIN SAL",
+     "cantidad": 1.68,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5008",
+     "nombre": "MARGARINA HORNEO",
+     "cantidad": 1.4,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5002",
+     "nombre": "AZUCAR (1x25 kg)",
+     "cantidad": 1.96,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5009",
+     "nombre": "AZUCAR RUBIA (25 KILOS)",
+     "cantidad": 1.54,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5064",
+     "nombre": "HUEVO LIQUIDO LITRO",
+     "cantidad": 1.4,
+     "unidad": "L"
+    },
+    {
+     "codigo": "MP5011",
+     "nombre": "ESENCIA VAINILLA",
+     "cantidad": 0.02,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5013",
+     "nombre": "POLVOS DE HORNEAR",
+     "cantidad": 0.06,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5027",
+     "nombre": "BICARBONATO DE SODIO",
+     "cantidad": 0.04,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5035",
+     "nombre": "CACAO EN POLVO 25KG",
+     "cantidad": 0.42,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5050",
+     "nombre": "SAL 25 KG",
+     "cantidad": 0.03,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5066",
+     "nombre": "LACA ROJA",
+     "cantidad": 0.12,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5019",
+     "nombre": "CHOCOLATE MODENA BLANCO (5KG)",
+     "cantidad": 1.3,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5039",
+     "nombre": "CARAT NUXEL (NUTELLA)",
+     "cantidad": 2.6,
+     "unidad": "kg"
+    }
+   ]
+  },
+  {
+   "codigo": "6153039",
+   "nombre": "Galleta Chunky Sprinkles Manjar 189 El Espigal",
+   "rendimiento": 176,
+   "materias": [
+    {
+     "codigo": "MP5006",
+     "nombre": "HARINA GALLETERA (1X25 KG)",
+     "cantidad": 6.4,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5007",
+     "nombre": "MANTEQUILLA SIN SAL",
+     "cantidad": 1.68,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5008",
+     "nombre": "MARGARINA HORNEO",
+     "cantidad": 1.4,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5002",
+     "nombre": "AZUCAR (1x25 kg)",
+     "cantidad": 1.96,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5009",
+     "nombre": "AZUCAR RUBIA (25 KILOS)",
+     "cantidad": 1.54,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5064",
+     "nombre": "HUEVO LIQUIDO LITRO",
+     "cantidad": 1.4,
+     "unidad": "L"
+    },
+    {
+     "codigo": "MP5011",
+     "nombre": "ESENCIA VAINILLA",
+     "cantidad": 0.02,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5013",
+     "nombre": "POLVOS DE HORNEAR",
+     "cantidad": 0.06,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5027",
+     "nombre": "BICARBONATO DE SODIO",
+     "cantidad": 0.04,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5050",
+     "nombre": "SAL 25 KG",
+     "cantidad": 0.03,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5014",
+     "nombre": "CHOCOLATE CHIP (15 KG)",
+     "cantidad": 1.3,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5024",
+     "nombre": "MANJAR REPOSTERO 1x10KG",
+     "cantidad": 2.65064,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5036",
+     "nombre": "GRANILLO COLORES 20KG",
+     "cantidad": 1.3,
+     "unidad": "kg"
+    }
+   ]
+  },
+  {
+   "codigo": "6153040",
+   "nombre": "Galleta Chunky Corazon Mermelada 18 El Espigal",
+   "rendimiento": 173,
+   "materias": [
+    {
+     "codigo": "MP5006",
+     "nombre": "HARINA GALLETERA (1X25 KG)",
+     "cantidad": 7,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5007",
+     "nombre": "MANTEQUILLA SIN SAL",
+     "cantidad": 1.8,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5008",
+     "nombre": "MARGARINA HORNEO",
+     "cantidad": 1.5,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5002",
+     "nombre": "AZUCAR (1x25 kg)",
+     "cantidad": 2,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5009",
+     "nombre": "AZUCAR RUBIA (25 KILOS)",
+     "cantidad": 1.66,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5064",
+     "nombre": "HUEVO LIQUIDO LITRO",
+     "cantidad": 1.5,
+     "unidad": "L"
+    },
+    {
+     "codigo": "MP5013",
+     "nombre": "POLVOS DE HORNEAR",
+     "cantidad": 0.06,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5027",
+     "nombre": "BICARBONATO DE SODIO",
+     "cantidad": 0.04,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5050",
+     "nombre": "SAL 25 KG",
+     "cantidad": 0.03,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5019",
+     "nombre": "CHOCOLATE MODENA BLANCO (5KG)",
+     "cantidad": 1.16,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5025",
+     "nombre": "MERMELADA DE FRAMBRUESA 1x5 KG",
+     "cantidad": 2.65,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5037",
+     "nombre": "DECORACION CORAZONES",
+     "cantidad": 1.77,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5038",
+     "nombre": "SABORIZANTE FRUTILLA BIDON 5KG",
+     "cantidad": 0.02,
+     "unidad": "kg"
+    }
+   ]
+  },
+  {
+   "codigo": "6153047",
+   "nombre": "Mini New York Cookie",
+   "rendimiento": 420,
+   "materias": [
+    {
+     "codigo": "MP5006",
+     "nombre": "HARINA GALLETERA (1X25 KG)",
+     "cantidad": 6,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5007",
+     "nombre": "MANTEQUILLA SIN SAL",
+     "cantidad": 1.6,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5008",
+     "nombre": "MARGARINA HORNEO",
+     "cantidad": 1.3,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5002",
+     "nombre": "AZUCAR (1x25 kg)",
+     "cantidad": 1.8,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5009",
+     "nombre": "AZUCAR RUBIA (25 KILOS)",
+     "cantidad": 1.4,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5064",
+     "nombre": "HUEVO LIQUIDO LITRO",
+     "cantidad": 1.3,
+     "unidad": "L"
+    },
+    {
+     "codigo": "MP5011",
+     "nombre": "ESENCIA VAINILLA",
+     "cantidad": 0.02,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP3017",
+     "nombre": "SABORIZANTE COCADA BELGA BIDON 5KG",
+     "cantidad": 0.02,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5013",
+     "nombre": "POLVOS DE HORNEAR",
+     "cantidad": 0.05,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5027",
+     "nombre": "BICARBONATO DE SODIO",
+     "cantidad": 0.04,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5050",
+     "nombre": "SAL 25 KG",
+     "cantidad": 0.03,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5014",
+     "nombre": "CHOCOLATE CHIP (15 KG)",
+     "cantidad": 1.3,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5015",
+     "nombre": "CHOCOLATE MONEDA DARK (5 KG)",
+     "cantidad": 0.9,
+     "unidad": "kg"
+    }
+   ]
+  },
+  {
+   "codigo": "6153048",
+   "nombre": "Mini Brooklyn Cookie",
+   "rendimiento": 402,
+   "materias": [
+    {
+     "codigo": "MP5006",
+     "nombre": "HARINA GALLETERA (1X25 KG)",
+     "cantidad": 5.3,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5007",
+     "nombre": "MANTEQUILLA SIN SAL",
+     "cantidad": 1.6,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5008",
+     "nombre": "MARGARINA HORNEO",
+     "cantidad": 1.3,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5002",
+     "nombre": "AZUCAR (1x25 kg)",
+     "cantidad": 1.8,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5009",
+     "nombre": "AZUCAR RUBIA (25 KILOS)",
+     "cantidad": 1.4,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5064",
+     "nombre": "HUEVO LIQUIDO LITRO",
+     "cantidad": 1.3,
+     "unidad": "L"
+    },
+    {
+     "codigo": "MP5013",
+     "nombre": "POLVOS DE HORNEAR",
+     "cantidad": 0.04,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5027",
+     "nombre": "BICARBONATO DE SODIO",
+     "cantidad": 0.035,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5050",
+     "nombre": "SAL 25 KG",
+     "cantidad": 0.03,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP3015",
+     "nombre": "SABORIZANTE CHOCOLATE BIDON 5KG",
+     "cantidad": 0.02,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5035",
+     "nombre": "CACAO EN POLVO 25KG",
+     "cantidad": 0.65,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5019",
+     "nombre": "CHOCOLATE MODENA BLANCO (5KG)",
+     "cantidad": 1.6,
+     "unidad": "kg"
+    }
+   ]
+  },
+  {
+   "codigo": "6153049",
+   "nombre": "Mini Red Velvet Cookie",
+   "rendimiento": 419,
+   "materias": [
+    {
+     "codigo": "MP5006",
+     "nombre": "HARINA GALLETERA (1X25 KG)",
+     "cantidad": 5.5,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5007",
+     "nombre": "MANTEQUILLA SIN SAL",
+     "cantidad": 1.5,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5008",
+     "nombre": "MARGARINA HORNEO",
+     "cantidad": 1.3,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5002",
+     "nombre": "AZUCAR (1x25 kg)",
+     "cantidad": 1.8,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5009",
+     "nombre": "AZUCAR RUBIA (25 KILOS)",
+     "cantidad": 1.4,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5064",
+     "nombre": "HUEVO LIQUIDO LITRO",
+     "cantidad": 1.3,
+     "unidad": "L"
+    },
+    {
+     "codigo": "MP5011",
+     "nombre": "ESENCIA VAINILLA",
+     "cantidad": 0.015,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5013",
+     "nombre": "POLVOS DE HORNEAR",
+     "cantidad": 0.04,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5027",
+     "nombre": "BICARBONATO DE SODIO",
+     "cantidad": 0.035,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5050",
+     "nombre": "SAL 25 KG",
+     "cantidad": 0.025,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5035",
+     "nombre": "CACAO EN POLVO 25KG",
+     "cantidad": 0.4,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5019",
+     "nombre": "CHOCOLATE MODENA BLANCO (5KG)",
+     "cantidad": 1.6,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5023",
+     "nombre": "MERMELADA DE GUINDA (1X5 KG)",
+     "cantidad": 0.7,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5066",
+     "nombre": "LACA ROJA",
+     "cantidad": 0.1,
+     "unidad": "kg"
+    }
+   ]
+  },
+  {
+   "codigo": "6153050",
+   "nombre": "GALLETA BASE",
+   "rendimiento": 1207,
+   "materias": [
+    {
+     "codigo": "MP5006",
+     "nombre": "HARINA GALLETERA (1X25 KG)",
+     "cantidad": 7.5,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5008",
+     "nombre": "MARGARINA HORNEO",
+     "cantidad": 3.8,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5064",
+     "nombre": "HUEVO LIQUIDO LITRO",
+     "cantidad": 0.95,
+     "unidad": "L"
+    },
+    {
+     "codigo": "MP5011",
+     "nombre": "ESENCIA VAINILLA",
+     "cantidad": 0.02,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5022",
+     "nombre": "AZUCAR FLOR (25 KILOS )",
+     "cantidad": 2.5,
+     "unidad": "kg"
+    }
+   ]
+  },
+  {
+   "codigo": "6153051",
+   "nombre": "GALLETA TAPA",
+   "rendimiento": 1713,
+   "materias": [
+    {
+     "codigo": "MP5006",
+     "nombre": "HARINA GALLETERA (1X25 KG)",
+     "cantidad": 7.5,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5008",
+     "nombre": "MARGARINA HORNEO",
+     "cantidad": 3.8,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5064",
+     "nombre": "HUEVO LIQUIDO LITRO",
+     "cantidad": 0.95,
+     "unidad": "L"
+    },
+    {
+     "codigo": "MP5011",
+     "nombre": "ESENCIA VAINILLA",
+     "cantidad": 0.02,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5022",
+     "nombre": "AZUCAR FLOR (25 KILOS )",
+     "cantidad": 2.5,
+     "unidad": "kg"
+    }
+   ]
+  },
+  {
+   "codigo": "6153052",
+   "nombre": "GALLETA PEPITA DAMASCO",
+   "rendimiento": 1367,
+   "materias": [
+    {
+     "codigo": "MP5006",
+     "nombre": "HARINA GALLETERA (1X25 KG)",
+     "cantidad": 7.5,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5008",
+     "nombre": "MARGARINA HORNEO",
+     "cantidad": 3.8,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5064",
+     "nombre": "HUEVO LIQUIDO LITRO",
+     "cantidad": 1.2,
+     "unidad": "L"
+    },
+    {
+     "codigo": "MP5011",
+     "nombre": "ESENCIA VAINILLA",
+     "cantidad": 0.02,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5022",
+     "nombre": "AZUCAR FLOR (25 KILOS )",
+     "cantidad": 2.5,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP3038",
+     "nombre": "MERMELADA DE DAMASCO HORNEABLE",
+     "cantidad": 0.75,
+     "unidad": "kg"
+    }
+   ]
+  },
+  {
+   "codigo": "6153057",
+   "nombre": "Mini New york cookie SC",
+   "rendimiento": 399,
+   "materias": [
+    {
+     "codigo": "MP5006",
+     "nombre": "HARINA GALLETERA (1X25 KG)",
+     "cantidad": 6,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5007",
+     "nombre": "MANTEQUILLA SIN SAL",
+     "cantidad": 0.8,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5008",
+     "nombre": "MARGARINA HORNEO",
+     "cantidad": 2,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5002",
+     "nombre": "AZUCAR (1x25 kg)",
+     "cantidad": 2.8,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5009",
+     "nombre": "AZUCAR RUBIA (25 KILOS)",
+     "cantidad": 0.5,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5064",
+     "nombre": "HUEVO LIQUIDO LITRO",
+     "cantidad": 1.3,
+     "unidad": "L"
+    },
+    {
+     "codigo": "MP5011",
+     "nombre": "ESENCIA VAINILLA",
+     "cantidad": 0.02,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5013",
+     "nombre": "POLVOS DE HORNEAR",
+     "cantidad": 0.05,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5027",
+     "nombre": "BICARBONATO DE SODIO",
+     "cantidad": 0.04,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5050",
+     "nombre": "SAL 25 KG",
+     "cantidad": 0.04,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5014",
+     "nombre": "CHOCOLATE CHIP (15 KG)",
+     "cantidad": 1.1,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5067",
+     "nombre": "COVER TRUFA AMARGO",
+     "cantidad": 0.3,
+     "unidad": "kg"
+    }
+   ]
+  },
+  {
+   "codigo": "6153058",
+   "nombre": "Mini Brooklyn cookie SC",
+   "rendimiento": 398,
+   "materias": [
+    {
+     "codigo": "MP5006",
+     "nombre": "HARINA GALLETERA (1X25 KG)",
+     "cantidad": 6,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5007",
+     "nombre": "MANTEQUILLA SIN SAL",
+     "cantidad": 0.8,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5008",
+     "nombre": "MARGARINA HORNEO",
+     "cantidad": 2,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5002",
+     "nombre": "AZUCAR (1x25 kg)",
+     "cantidad": 2.8,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5009",
+     "nombre": "AZUCAR RUBIA (25 KILOS)",
+     "cantidad": 0.5,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5064",
+     "nombre": "HUEVO LIQUIDO LITRO",
+     "cantidad": 1.2,
+     "unidad": "L"
+    },
+    {
+     "codigo": "MP5013",
+     "nombre": "POLVOS DE HORNEAR",
+     "cantidad": 0.04,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5027",
+     "nombre": "BICARBONATO DE SODIO",
+     "cantidad": 0.035,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5050",
+     "nombre": "SAL 25 KG",
+     "cantidad": 0.03,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP3015",
+     "nombre": "SABORIZANTE CHOCOLATE BIDON 5KG",
+     "cantidad": 0.02,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5035",
+     "nombre": "CACAO EN POLVO 25KG",
+     "cantidad": 0.4,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5068",
+     "nombre": "COBERTURA PASTELERIA BLANCO",
+     "cantidad": 1.1,
+     "unidad": "kg"
+    }
+   ]
+  },
+  {
+   "codigo": "6153066",
+   "nombre": "Galleta Baby New York Cookie SC",
+   "rendimiento": 747,
+   "materias": [
+    {
+     "codigo": "MP5006",
+     "nombre": "HARINA GALLETERA (1X25 KG)",
+     "cantidad": 6,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5007",
+     "nombre": "MANTEQUILLA SIN SAL",
+     "cantidad": 0.8,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5008",
+     "nombre": "MARGARINA HORNEO",
+     "cantidad": 2,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5002",
+     "nombre": "AZUCAR (1x25 kg)",
+     "cantidad": 2.8,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5009",
+     "nombre": "AZUCAR RUBIA (25 KILOS)",
+     "cantidad": 0.5,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5064",
+     "nombre": "HUEVO LIQUIDO LITRO",
+     "cantidad": 1.3,
+     "unidad": "L"
+    },
+    {
+     "codigo": "MP5011",
+     "nombre": "ESENCIA VAINILLA",
+     "cantidad": 0.02,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5013",
+     "nombre": "POLVOS DE HORNEAR",
+     "cantidad": 0.05,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5027",
+     "nombre": "BICARBONATO DE SODIO",
+     "cantidad": 0.04,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5050",
+     "nombre": "SAL 25 KG",
+     "cantidad": 0.04,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5014",
+     "nombre": "CHOCOLATE CHIP (15 KG)",
+     "cantidad": 1.1,
+     "unidad": "kg"
+    },
+    {
+     "codigo": "MP5067",
+     "nombre": "COVER TRUFA AMARGO",
+     "cantidad": 0.3,
+     "unidad": "kg"
+    }
+   ]
+  }
+ ],
+ "decorados": [
+  {
+   "codigo": "615295",
+   "nombre": "Galleta Rizada Chocolate Linea El Espigal 120 grs",
+   "porBandeja": 80,
+   "consume": [
+    {
+     "codigo": "615293",
+     "nombre": "Galleta Rizada El Espigal 100 grs",
+     "porUnidad": 1
+    }
+   ]
+  },
+  {
+   "codigo": "6153033",
+   "nombre": "Gallet Rizad Deco Punt SC El Espigal 150 grs",
+   "porBandeja": 60,
+   "consume": [
+    {
+     "codigo": "615293",
+     "nombre": "Galleta Rizada El Espigal 100 grs",
+     "porUnidad": 1
+    }
+   ]
+  },
+  {
+   "codigo": "6153042",
+   "nombre": "Gallet Rizad Deco Punt  El Espigal",
+   "porBandeja": 60,
+   "consume": [
+    {
+     "codigo": "615293",
+     "nombre": "Galleta Rizada El Espigal 100 grs",
+     "porUnidad": 1
+    }
+   ]
+  },
+  {
+   "codigo": "6153043",
+   "nombre": "Galleta Rizada Línea Sucedáneo",
+   "porBandeja": 80,
+   "consume": [
+    {
+     "codigo": "615293",
+     "nombre": "Galleta Rizada El Espigal 100 grs",
+     "porUnidad": 1
+    }
+   ]
+  },
+  {
+   "codigo": "6153055",
+   "nombre": "GALLETA DELICIA",
+   "porBandeja": 96,
+   "consume": [
+    {
+     "codigo": "6153050",
+     "nombre": "GALLETA BASE",
+     "porUnidad": 1
+    },
+    {
+     "codigo": "6153051",
+     "nombre": "GALLETA TAPA",
+     "porUnidad": 1
+    }
+   ]
+  },
+  {
+   "codigo": "6153056",
+   "nombre": "MINI ALFAJOR MANJAR",
+   "porBandeja": 96,
+   "consume": [
+    {
+     "codigo": "6153050",
+     "nombre": "GALLETA BASE",
+     "porUnidad": 2
+    }
+   ]
+  }
+ ],
+ "pt": [
+  {
+   "codigo": "PT615293",
+   "nombre": "Galleta Rizada El Espigal 100 grs",
+   "bolsasPorCaja": 10
+  },
+  {
+   "codigo": "PT615295",
+   "nombre": "Galleta Rizada Chocolate Linea El Espigal 120 grs",
+   "bolsasPorCaja": 10
+  },
+  {
+   "codigo": "PT615297",
+   "nombre": "Galleta Mantequilla El Espigal 125 grs",
+   "bolsasPorCaja": 10
+  },
+  {
+   "codigo": "PT615303",
+   "nombre": "Galletas Surtidas El Espigal 125 grs",
+   "bolsasPorCaja": 10
+  },
+  {
+   "codigo": "PT6153031",
+   "nombre": "Galletas Surtidas SC El Espigal 125 grs",
+   "bolsasPorCaja": 10
+  },
+  {
+   "codigo": "PT6153032",
+   "nombre": "Gallet Amer mix mini SC El Espigal 185 grs",
+   "bolsasPorCaja": 12
+  },
+  {
+   "codigo": "PT6153033",
+   "nombre": "Gallet Rizad Deco Punt SC El Espigal 150 grs",
+   "bolsasPorCaja": 10
+  },
+  {
+   "codigo": "PT6153034",
+   "nombre": "Galletas Surtidas SC El Espigal 255 grs",
+   "bolsasPorCaja": 12
+  },
+  {
+   "codigo": "PT6153036",
+   "nombre": "Galleta Amer mix mini 2ny-2rv 125 grs",
+   "bolsasPorCaja": 8
+  },
+  {
+   "codigo": "PT6153037",
+   "nombre": "Galleta Amer mix mini 2ny-2bk 125 grs",
+   "bolsasPorCaja": 8
+  },
+  {
+   "codigo": "PT6153038",
+   "nombre": "Galleta Chunky Red Velvet Nutella 1 El Espigal",
+   "bolsasPorCaja": 30
+  },
+  {
+   "codigo": "PT6153039",
+   "nombre": "Galleta Chunky Sprinkles Manjar 189 El Espigal",
+   "bolsasPorCaja": 30
+  },
+  {
+   "codigo": "PT6153040",
+   "nombre": "Galleta Chunky Corazon Mermelada 18 El Espigal",
+   "bolsasPorCaja": 30
+  },
+  {
+   "codigo": "PT6153051",
+   "nombre": "Galletas Surtidas Seleccion 250g",
+   "bolsasPorCaja": 14
+  },
+  {
+   "codigo": "PT6153055",
+   "nombre": "Galleta Mini Delicias 160 GR",
+   "bolsasPorCaja": 8
+  },
+  {
+   "codigo": "PT6153056",
+   "nombre": "Mini Alfajor 190 Grs",
+   "bolsasPorCaja": 8
+  },
+  {
+   "codigo": "PT6153067",
+   "nombre": "American Mix Baby NY4un",
+   "bolsasPorCaja": 24
+  },
+  {
+   "codigo": "PT6153073",
+   "nombre": "Galleta Rizada decorada (linea) SC 120 grs",
+   "bolsasPorCaja": 10
+  }
+ ]
+}

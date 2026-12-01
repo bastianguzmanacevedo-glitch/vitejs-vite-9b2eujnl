@@ -22,6 +22,13 @@ import {
 } from 'lucide-react';
 import { COL_OTS, COL_PLANIFICACION, db, storage } from './firebase';
 import {
+  borrarRegistroGalleta,
+  PUESTOS_GALLETAS,
+  textoGalleta,
+  useRegistrosGalletas,
+} from './Galletas';
+import { textoControlHorneo } from './ControlesCalidad';
+import {
   CATALOGO_PAN,
   COLOR_ETAPA,
   ETAPAS,
@@ -124,6 +131,8 @@ export default function Monitoreo() {
   const [filtroCarro, setFiltroCarro] = useState('');
   const [filtroEtapa, setFiltroEtapa] = useState('Todas');
   const [filtroPan, setFiltroPan] = useState('');
+  // Línea: pan (OT), galletas (por producto y fecha) o todas
+  const [filtroLinea, setFiltroLinea] = useState('Todas');
   const [pagina, setPagina] = useState(1);
 
   // Registros del rango (más unos días extra antes y después), en tiempo real.
@@ -190,6 +199,21 @@ export default function Monitoreo() {
     [registros, desde, hasta, todo]
   );
 
+  // Registros de galletas con la forma de una fila de Monitoreo
+  const { registros: galletas } = useRegistrosGalletas(desde, hasta, { todo });
+  const filasGalletas = useMemo(
+    () =>
+      galletas.map((g) => ({
+        ...g,
+        esGalleta: true,
+        otNumber: '',
+        variedad: g.nombre,
+        categoria: `Galletas · ${g.codigo}`,
+        etapa: `Galletas · ${g.puesto}`,
+      })),
+    [galletas]
+  );
+
   const resumen = useMemo(() => {
     const fabricadasTodas = new Set(
       registros
@@ -245,21 +269,30 @@ export default function Monitoreo() {
   const filtrados = useMemo(() => {
     const t = searchTerm.trim().toLowerCase();
     const [cat, varie] = filtroPan.split('||');
-    return enRango.filter((ot) => {
+    const filas =
+      filtroLinea === 'Pan'
+        ? enRango
+        : filtroLinea === 'Galletas'
+        ? filasGalletas
+        : [...enRango, ...filasGalletas].sort(
+            (a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0)
+          );
+    return filas.filter((ot) => {
       const coincideTexto =
         !t ||
         String(ot.otNumber || '').toLowerCase().includes(t) ||
+        (ot.esGalleta && String(ot.nombre || '').toLowerCase().includes(t)) ||
         String(ot.operario || '').toLowerCase().includes(t) ||
         String(ot.ofPT || '').toLowerCase().includes(t);
       const coincideCarro =
-        !filtroCarro || carrosDe(ot).includes(Number(filtroCarro));
+        !filtroCarro || (!ot.esGalleta && carrosDe(ot).includes(Number(filtroCarro)));
       const coincideEtapa = filtroEtapa === 'Todas' || ot.etapa === filtroEtapa;
       const coincidePan =
         !filtroPan ||
-        (ot.categoria === cat && (!varie || ot.variedad === varie));
+        (!ot.esGalleta && ot.categoria === cat && (!varie || ot.variedad === varie));
       return coincideTexto && coincideCarro && coincideEtapa && coincidePan;
     });
-  }, [enRango, searchTerm, filtroCarro, filtroEtapa, filtroPan]);
+  }, [enRango, filasGalletas, filtroLinea, searchTerm, filtroCarro, filtroEtapa, filtroPan]);
 
   const totalPaginas = Math.max(1, Math.ceil(filtrados.length / POR_PAGINA));
   const paginaActual = Math.min(pagina, totalPaginas);
@@ -270,7 +303,7 @@ export default function Monitoreo() {
 
   useEffect(() => {
     setPagina(1);
-  }, [searchTerm, filtroCarro, filtroEtapa, filtroPan, desde, hasta, todo]);
+  }, [searchTerm, filtroCarro, filtroEtapa, filtroPan, filtroLinea, desde, hasta, todo]);
 
   const elegirPreset = (p) => {
     setPreset(p);
@@ -278,6 +311,7 @@ export default function Monitoreo() {
   };
 
   const handleDeleteOT = async (ot) => {
+    if (ot.esGalleta) return borrarRegistroGalleta(ot);
     const confirmar = window.confirm(
       `¿Seguro que quieres eliminar la OT #${ot.otNumber} (${ot.etapa})?\n\nSe borrará el registro y su foto. Esta acción no se puede deshacer.`
     );
@@ -318,6 +352,12 @@ export default function Monitoreo() {
       'Mermas',
       'Carros packing',
       'Carros completos',
+      'Control amasado (P04-R13)',
+      'Control horneo (P04-R18)',
+      'Verificacion horneo',
+      'Linea',
+      'Detalle galletas',
+      'Observaciones',
       'Etapa',
       'Operario',
       'Fecha',
@@ -347,6 +387,21 @@ export default function Monitoreo() {
         : ot.etapa === 'Packing' && ot.carros?.length
         ? 'Si'
         : '',
+      (ot.controlAmasado || [])
+        .map(
+          (b) =>
+            `Batch ${b.batch} carro ${b.carro}: agua ${b.aguaL} L, levadura ${b.levaduraG} g, masa ${b.masaKg} kg, ${b.bollos} bollos, sobrante ${b.sobranteKg} kg, merma ${b.mermaKg} kg, peso ${b.pesoUnidadG} g`
+        )
+        .join(' | '),
+      textoControlHorneo(ot.controlHorneo),
+      ot.verificacionHorneo
+        ? `${ot.verificacionHorneo.por} ${ot.verificacionHorneo.fecha}${
+            ot.verificacionHorneo.observacion ? ` - ${ot.verificacionHorneo.observacion}` : ''
+          }`
+        : '',
+      ot.esGalleta ? 'Galletas' : 'Pan',
+      ot.esGalleta ? textoGalleta(ot) : '',
+      ot.observaciones || '',
       ot.etapa,
       ot.operario,
       ot.fechaStr,
@@ -535,6 +590,17 @@ export default function Monitoreo() {
             </div>
 
             <select
+              value={filtroLinea}
+              onChange={(e) => setFiltroLinea(e.target.value)}
+              aria-label="Filtrar por línea"
+              className="py-2.5 px-4 bg-white border border-slate-200 rounded-xl text-sm text-slate-700 font-bold focus:ring-2 focus:ring-amber-500 transition-all"
+            >
+              <option value="Todas">Pan y galletas</option>
+              <option value="Pan">Solo pan</option>
+              <option value="Galletas">Solo galletas</option>
+            </select>
+
+            <select
               value={filtroPan}
               onChange={(e) => setFiltroPan(e.target.value)}
               aria-label="Filtrar por pan"
@@ -563,6 +629,11 @@ export default function Monitoreo() {
               {ETAPAS.map((e) => (
                 <option key={e.id} value={e.name}>
                   {e.name}
+                </option>
+              ))}
+              {PUESTOS_GALLETAS.map((p) => (
+                <option key={p.id} value={`Galletas · ${p.id}`}>
+                  Galletas · {p.id}
                 </option>
               ))}
             </select>
@@ -618,7 +689,11 @@ export default function Monitoreo() {
                     className="hover:bg-slate-50/80 transition-colors group"
                   >
                     <td className="px-6 py-4 font-mono font-black text-amber-900 text-base">
-                      #{ot.otNumber}
+                      {ot.esGalleta ? (
+                        <span className="font-sans text-xs font-bold text-pink-700">Galletas</span>
+                      ) : (
+                        `#${ot.otNumber}`
+                      )}
                     </td>
                     <td className="px-6 py-4">
                       <span className="font-bold text-slate-800 block">
@@ -629,10 +704,12 @@ export default function Monitoreo() {
                       </span>
                     </td>
                     <td className="px-6 py-4 font-bold text-slate-700 whitespace-nowrap">
-                      Carro {ot.batches}
+                      {ot.esGalleta ? <span className="text-slate-300">-</span> : `Carro ${ot.batches}`}
                     </td>
                     <td className="px-6 py-4 font-bold text-slate-700 whitespace-nowrap">
-                      {ot.rechazada100 ? (
+                      {ot.esGalleta ? (
+                        textoGalleta(ot)
+                      ) : ot.rechazada100 ? (
                         <span className="inline-flex px-3 py-1.5 rounded-lg text-xs font-bold bg-red-50 text-red-700 border border-red-200">
                           Rechazada 100%
                         </span>
@@ -646,6 +723,23 @@ export default function Monitoreo() {
                         )
                       )}
                       <DetalleCarrosPacking ot={ot} />
+                      {ot.controlHorneo && (
+                        <span
+                          className={`block text-[11px] font-medium mt-1 ${
+                            ot.controlHorneo.cumpleLimite ? 'text-slate-400' : 'text-red-600'
+                          }`}
+                        >
+                          {textoControlHorneo(ot.controlHorneo)}
+                          {ot.verificacionHorneo ? ` · verificó ${ot.verificacionHorneo.por}` : ''}
+                        </span>
+                      )}
+                      {ot.controlAmasado?.length > 0 && (
+                        <span className="block text-[11px] font-medium text-slate-400 mt-1">
+                          Control amasado: {ot.controlAmasado.length} batch
+                          {ot.controlAmasado.length === 1 ? '' : 'es'} ·{' '}
+                          {ot.controlAmasado.reduce((a, b) => a + (b.masaKg || 0), 0)} kg masa
+                        </span>
+                      )}
                     </td>
                     <td className="px-6 py-4">
                       <Liberacion ot={ot} />

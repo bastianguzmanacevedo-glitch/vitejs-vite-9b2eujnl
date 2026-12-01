@@ -65,6 +65,18 @@ import {
 } from './catalogo';
 import { DetalleCarrosPacking } from './CarrosPacking';
 import { completarEtapasAnteriores, quitarAutomatico } from './autoEtapas';
+import {
+  batchVacio,
+  ControlAmasado,
+  ControlHorneo,
+  datosControlAmasado,
+  datosControlHorneo,
+  errorControlAmasado,
+  errorControlHorneo,
+  horneoVacio,
+  VerificacionHorneo,
+} from './ControlesCalidad';
+import Galletas, { GalletasAdmin } from './Galletas';
 
 // Contraseña numérica del Panel Administrador SAP (y de la etapa Control SAP)
 const ADMIN_PIN = '2640';
@@ -377,6 +389,12 @@ export default function App() {
     { carro: '', cantidad: '' },
   ]);
   const [mermas, setMermas] = useState('');
+  // Hojas de calidad en la app: control de amasado (P04-R13, por batch),
+  // control de horneo (P04-R18) y su verificación por calidad en horno
+  const [controlAmasado, setControlAmasado] = useState(() => [batchVacio()]);
+  const [controlHorneo, setControlHorneo] = useState(horneoVacio);
+  const [verifHorneoOk, setVerifHorneoOk] = useState(false);
+  const [verifHorneoObs, setVerifHorneoObs] = useState('');
   // Datos de la OT física que faltan de etapas anteriores: Horneado ingresa los
   // de Amasado; Control de calidad, los de Amasado y Packing
   const [amFalta, setAmFalta] = useState(() => [
@@ -815,6 +833,19 @@ export default function App() {
     );
   };
 
+  // Carros de la OT en Amasado: con un solo carro, todos los batches son de él
+  const carrosAmasado = (
+    dobleCarro
+      ? [batchCount, carro2, ...(tercerCarro ? [carro3] : [])]
+      : String(batchCount).split('-')
+  )
+    .map((c) => String(c).trim())
+    .filter(Boolean);
+  const batchesAmasadoEf = controlAmasado.map((b) => ({
+    ...b,
+    carro: carrosAmasado.length > 1 ? b.carro : carrosAmasado[0] || '',
+  }));
+
   const limpiarFormulario = () => {
     setNumOt('');
     setFotoBase64(null);
@@ -838,6 +869,10 @@ export default function App() {
     setRechazoParcial(false);
     setMermasCC('');
     setHorneadoOk(false);
+    setControlAmasado([batchVacio()]);
+    setControlHorneo(horneoVacio());
+    setVerifHorneoOk(false);
+    setVerifHorneoObs('');
     setCantidadCorregida('');
     setResultadoCalidad('aprobada');
     setUnidadesRechazadas('');
@@ -1011,6 +1046,8 @@ export default function App() {
       if (errorCant) {
         return setErrorMsg(`${errorCant}. Revisa el número y vuelve a ingresarlo.`);
       }
+      const errorControl = errorControlAmasado(batchesAmasadoEf);
+      if (errorControl) return setErrorMsg(errorControl);
     }
     if (etapa === 'Packing' && agregarPacking) {
       if (!agregaPk) {
@@ -1089,6 +1126,13 @@ export default function App() {
     }
     if (etapa === 'Horneado' && !esCalidadHorno && !horneadoOk) {
       return setErrorMsg('Marca la casilla "Horneado" para confirmar');
+    }
+    if (etapa === 'Horneado' && !esCalidadHorno) {
+      const errorHorneo = errorControlHorneo(controlHorneo);
+      if (errorHorneo) return setErrorMsg(errorHorneo);
+    }
+    if (esCalidadHorno && regHorneado?.controlHorneo && !verifHorneoOk) {
+      return setErrorMsg('Marca "Verifico el control de horneo" para guardar');
     }
     if (pidePacking) {
       if (!ES_ENTERO.test(pkFaltaCajas.trim())) {
@@ -1358,6 +1402,14 @@ export default function App() {
           revisadoFecha: fechaStr,
           revisadoHora: horaStr,
         };
+        if (previoHorneado?.controlHorneo && verifHorneoOk) {
+          datosCalidad.verificacionHorneo = {
+            por: session.user,
+            fecha: fechaStr,
+            hora: horaStr,
+            observacion: verifHorneoObs.trim() || null,
+          };
+        }
         // Lo que calidad corrigió en horno también corrige Amasado (lo
         // original queda en cantidadAnterior). Horneado guarda la corrección.
         if (datosCalidad.cantidadCorregida != null && previoAmasado) {
@@ -1627,10 +1679,14 @@ export default function App() {
           datosEtapa.cantidadProducida = lista.reduce((a, c) => a + c.cantidad, 0);
           batches = lista.map((c) => c.carro).join('-');
         }
+        datosEtapa.controlAmasado = datosControlAmasado(batchesAmasadoEf);
       }
       if (etapa === 'Horneado') {
         datosEtapa.horneado = true;
         datosEtapa.tipoCantidad = tipoOrigen;
+        if (!esCalidadHorno) {
+          datosEtapa.controlHorneo = datosControlHorneo(controlHorneo);
+        }
         Object.assign(datosEtapa, datosCalidad);
       }
       if (etapa === 'Packing') {
@@ -2066,6 +2122,7 @@ export default function App() {
                         {e.id}. {e.name}
                       </option>
                     ))}
+                    <option value="Galletas">Galletas</option>
                   </select>
                 </div>
                 {loginRequierePin && (
@@ -2308,6 +2365,10 @@ export default function App() {
               // Bodega registra las OT desde la planificación; esta pestaña es
               // para los conteos de inventario del día
               <ConteosBodega session={session} />
+            ) : session.etapa === 'Galletas' ? (
+              // Galletas: sin OT, elige su puesto (Dosificación, Producción,
+              // Decoración o PT) dentro de la sección
+              <Galletas session={session} />
             ) : (
               <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-100">
                 <h2 className="text-2xl font-black text-slate-800 mb-1">
@@ -2645,7 +2706,19 @@ export default function App() {
                     </>
                   )}
 
+                  {session.etapa === 'Amasado' && (
+                    <ControlAmasado
+                      batches={controlAmasado}
+                      setBatches={setControlAmasado}
+                      carros={carrosAmasado}
+                    />
+                  )}
+
                   {session.etapa === 'Horneado' && bloqueDatosFaltantes()}
+
+                  {session.etapa === 'Horneado' && !esCalidadHorno && (
+                    <ControlHorneo valor={controlHorneo} setValor={setControlHorneo} />
+                  )}
 
                   {session.etapa === 'Horneado' && !esCalidadHorno && (
                     <label
@@ -2684,6 +2757,17 @@ export default function App() {
                             : 'La OT quedará registrada como horneada con tu revisión.'}
                         </p>
                       </div>
+
+                      {regHorneado?.controlHorneo && (
+                        <VerificacionHorneo
+                          control={regHorneado.controlHorneo}
+                          hornero={regHorneado.operario}
+                          ok={verifHorneoOk}
+                          setOk={setVerifHorneoOk}
+                          obs={verifHorneoObs}
+                          setObs={setVerifHorneoObs}
+                        />
+                      )}
 
                       {datosOt && !dobleCorr && !pideAmasado ? (
                         <div>
@@ -3398,11 +3482,12 @@ export default function App() {
 
         {session.role === 'admin' && (
           <div className="space-y-6">
-            <div className="grid grid-cols-3 gap-1.5 p-1.5 bg-slate-200/60 rounded-2xl max-w-xl">
+            <div className="grid grid-cols-4 gap-1.5 p-1.5 bg-slate-200/60 rounded-2xl max-w-2xl">
               {[
                 ['monitoreo', 'Monitoreo'],
                 ['lotes', 'Planificación y lotes'],
                 ['inventario', 'Inventario'],
+                ['galletas', 'Galletas'],
               ].map(([id, texto]) => (
                 <button
                   key={id}
@@ -3422,6 +3507,7 @@ export default function App() {
             {vistaAdmin === 'monitoreo' && <Monitoreo />}
             {vistaAdmin === 'lotes' && <AdminLotes />}
             {vistaAdmin === 'inventario' && <Inventario />}
+            {vistaAdmin === 'galletas' && <GalletasAdmin />}
           </div>
         )}
       </main>
