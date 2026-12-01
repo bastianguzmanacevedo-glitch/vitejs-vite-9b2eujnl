@@ -29,3 +29,7 @@ export const CARPETA_FOTOS = `${PREFIJO}ots`;
 export const COL_INVENTARIO = `${PREFIJO}inventario`;
 // Tutoriales ya vistos por cada operario (por etapa)
 export const COL_OPERARIOS = `${PREFIJO}operarios`;
+// Conteos de inventario de Bodega: calendario del día (lo sube un script) y
+// lo contado por los bodegueros
+export const COL_CALENDARIO_CONTEOS = `${PREFIJO}inventario_calendario`;
+export const COL_CONTEOS = `${PREFIJO}inventario_conteos`;

@@ -95,12 +95,14 @@ const mapaEtapasPosteriores = (registros) => {
   return mapa;
 };
 
+// Una línea omitida (no se usó por falta de stock, con autorización) cuenta
+// como hecha: con las demás marcadas, la OT queda dosificada.
 const progreso = (ot, etapaPosterior) => {
   const total = (ot.ingredientes || []).length;
   const hechos = etapaPosterior
     ? total
     : (ot.ingredientes || []).filter(
-        (i) => ot.checks && ot.checks[claveLinea(i)]
+        (i) => i.omitida || (ot.checks && ot.checks[claveLinea(i)])
       ).length;
   return { total, hechos, completa: total > 0 && hechos === total };
 };
@@ -184,6 +186,220 @@ const Lotes = ({ ingrediente }) => {
   );
 };
 
+// --- ALTERNATIVAS Y LÍNEAS OMITIDAS ---
+// La receta trae en cada línea su código (no cambia) y, si tiene, otras
+// materias primas que sirven (alternativas, con lotes por FEFO). Bodega puede
+// elegir una: se guarda codigoElegido y los lotes de esa alternativa, y Sapi
+// emite en SAP con ese código. Una línea no crucial (crucial: false) se puede
+// omitir por falta de stock, con autorización.
+const AUTORIZA_POR_DEFECTO = 'Carolina';
+
+const nombreLinea = (ing) => ing.nombreElegido || ing.nombre;
+
+const ahoraTexto = () => {
+  const d = new Date();
+  return `${d.toLocaleDateString('es-CL')} ${d.toLocaleTimeString('es-CL', {
+    hour: '2-digit',
+    minute: '2-digit',
+  })}`;
+};
+
+const guardarLinea = (ot, ing, cambio) =>
+  updateDoc(doc(db, COL_PLANIFICACION, ot.id), {
+    ingredientes: ot.ingredientes.map((i) => (i.linea === ing.linea ? cambio(i) : i)),
+  });
+
+// Vuelve a la materia prima de la receta
+const sinCampos = (i, campos) => {
+  const copia = { ...i };
+  campos.forEach((c) => delete copia[c]);
+  return copia;
+};
+const sinEleccion = (i) => ({
+  ...sinCampos(i, ['lotesReceta', 'codigoElegido', 'nombreElegido', 'cambiadoPor', 'cambiadoEn']),
+  lotes: i.lotesReceta ?? i.lotes,
+});
+const sinOmitir = (i) =>
+  sinCampos(i, ['omitida', 'autorizadoPor', 'omitidaPor', 'omitidaEn']);
+
+const EstadoLinea = ({ ingrediente: ing }) => (
+  <>
+    {ing.codigoElegido && (
+      <p className="text-xs text-indigo-700 font-bold mt-1">
+        Se usa {ing.codigoElegido} en vez de {ing.nombre} ({ing.codigo})
+        {ing.cambiadoPor ? ` · cambió ${ing.cambiadoPor}, ${ing.cambiadoEn}` : ''}
+      </p>
+    )}
+    {ing.omitida && (
+      <p className="text-xs text-slate-600 font-bold mt-1">
+        No se usó (sin stock) · autorizó {ing.autorizadoPor} · marcó{' '}
+        {ing.omitidaPor}, {ing.omitidaEn}
+      </p>
+    )}
+  </>
+);
+
+const AccionesLinea = ({ ot, ingrediente: ing, session, bloqueada, onError }) => {
+  const [panel, setPanel] = useState(null); // 'cambiar' | 'omitir'
+  const [autoriza, setAutoriza] = useState(AUTORIZA_POR_DEFECTO);
+  const [guardando, setGuardando] = useState(false);
+
+  const alternativas = (ing.alternativas || []).filter((a) => a.codigo !== ing.codigo);
+  const puedeCambiar = alternativas.length > 0 && !ing.omitida;
+  const puedeOmitir = ing.crucial === false && !ing.omitida;
+  if (bloqueada && !ing.omitida) return null;
+  if (!puedeCambiar && !puedeOmitir && !ing.omitida) return null;
+
+  const ejecutar = async (cambio) => {
+    setGuardando(true);
+    onError('');
+    try {
+      await guardarLinea(ot, ing, cambio);
+      setPanel(null);
+    } catch (err) {
+      console.error(err);
+      onError('No se pudo guardar. Revisa tu conexión a internet.');
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  const elegir = (alt) =>
+    ejecutar((i) =>
+      alt.codigo === i.codigo
+        ? sinEleccion(i)
+        : {
+            ...i,
+            codigoElegido: alt.codigo,
+            nombreElegido: alt.nombre,
+            lotes: alt.lotes || [],
+            lotesReceta: i.lotesReceta ?? i.lotes ?? [],
+            cambiadoPor: session.user,
+            cambiadoEn: ahoraTexto(),
+          }
+    );
+
+  const botonChico =
+    'text-xs font-bold px-3 py-1.5 rounded-lg border transition-all disabled:opacity-50';
+
+  if (ing.omitida) {
+    if (bloqueada) return null;
+    return (
+      <div className="mt-1.5 pl-1">
+        <button
+          type="button"
+          disabled={guardando}
+          onClick={() => ejecutar(sinOmitir)}
+          className={`${botonChico} bg-white border-slate-200 text-slate-600 hover:border-amber-400`}
+        >
+          Deshacer: sí se usó
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-1.5 pl-1 space-y-2">
+      <div className="flex flex-wrap gap-2">
+        {puedeCambiar && (
+          <button
+            type="button"
+            onClick={() => setPanel(panel === 'cambiar' ? null : 'cambiar')}
+            className={`${botonChico} bg-white border-indigo-200 text-indigo-700 hover:border-indigo-400`}
+          >
+            Cambiar materia prima
+          </button>
+        )}
+        {puedeOmitir && (
+          <button
+            type="button"
+            onClick={() => setPanel(panel === 'omitir' ? null : 'omitir')}
+            className={`${botonChico} bg-white border-slate-200 text-slate-600 hover:border-amber-400`}
+          >
+            No se usó (sin stock)
+          </button>
+        )}
+      </div>
+
+      {panel === 'cambiar' && (
+        <div className="p-3 bg-indigo-50/60 border border-indigo-200 rounded-xl space-y-2">
+          <p className="text-xs font-bold text-indigo-900">¿Qué materia prima se usa?</p>
+          {[
+            { codigo: ing.codigo, nombre: ing.nombre, lotes: ing.lotesReceta ?? ing.lotes, receta: true },
+            ...alternativas,
+          ].map((alt) => {
+            const actual = (ing.codigoElegido || ing.codigo) === alt.codigo;
+            return (
+              <button
+                key={alt.codigo}
+                type="button"
+                disabled={guardando || actual}
+                onClick={() => elegir(alt)}
+                className={`w-full text-left p-2.5 rounded-lg border text-sm transition-all ${
+                  actual
+                    ? 'bg-indigo-600 border-indigo-600 text-white'
+                    : 'bg-white border-slate-200 text-slate-700 hover:border-indigo-400'
+                }`}
+              >
+                <span className="font-bold">{alt.nombre}</span>{' '}
+                <span className="text-xs opacity-75">
+                  {alt.codigo}
+                  {alt.receta ? ' · receta' : ''}
+                </span>
+                <span className="block text-xs opacity-75">
+                  {(alt.lotes || []).length
+                    ? (alt.lotes || []).map((l) => `Lote ${l.lote}`).join(', ')
+                    : 'Sin lote con stock'}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {panel === 'omitir' && (
+        <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+          <p className="text-xs font-bold text-slate-700">
+            Se marca como no usada por falta de stock. ¿Quién lo autorizó?
+          </p>
+          <input
+            type="text"
+            value={autoriza}
+            onChange={(e) => setAutoriza(e.target.value)}
+            aria-label="Autorizado por"
+            className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm font-bold bg-white"
+          />
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setPanel(null)}
+              className="flex-1 py-2 bg-white border border-slate-200 text-slate-600 text-sm font-semibold rounded-lg"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              disabled={guardando || !autoriza.trim()}
+              onClick={() =>
+                ejecutar((i) => ({
+                  ...i,
+                  omitida: true,
+                  autorizadoPor: autoriza.trim(),
+                  omitidaPor: session.user,
+                  omitidaEn: ahoraTexto(),
+                }))
+              }
+              className="flex-1 py-2 bg-slate-900 hover:bg-slate-800 disabled:bg-slate-300 text-white text-sm font-semibold rounded-lg"
+            >
+              {guardando ? 'Guardando...' : 'Confirmar'}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
 const Avisos = ({ ingrediente }) => (
   <>
     {ingrediente.sustitutoDe && (
@@ -191,7 +407,7 @@ const Avisos = ({ ingrediente }) => (
         Reemplaza a {ingrediente.sustitutoDe}
       </p>
     )}
-    {ingrediente.faltante > 0 && (
+    {ingrediente.faltante > 0 && !ingrediente.codigoElegido && (
       <p className="text-xs text-red-600 font-bold mt-1 flex items-center gap-1">
         <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> Faltan{' '}
         {cantidadLegible(ingrediente.faltante, ingrediente.unidad)} en stock
@@ -201,7 +417,7 @@ const Avisos = ({ ingrediente }) => (
 );
 
 // --- BODEGA: PLANIFICACIÓN Y CHECKLIST ---
-export function PlanificacionBodega({ session, onRegistrar }) {
+export function PlanificacionBodega({ session }) {
   const [fecha, setFecha] = useState(hoyISO);
   const [seleccionId, setSeleccionId] = useState(null);
   // Tipo de pan desplegado (uno a la vez, para encontrar rápido la variedad)
@@ -346,9 +562,11 @@ export function PlanificacionBodega({ session, onRegistrar }) {
                 )}
                 <label
                   className={`flex gap-3.5 p-4 rounded-2xl border transition-all ${
-                    etapaPosterior ? '' : 'cursor-pointer'
+                    etapaPosterior || ing.omitida ? '' : 'cursor-pointer'
                   } ${
-                    marcada
+                    ing.omitida && !etapaPosterior
+                      ? 'bg-slate-100 border-slate-300'
+                      : marcada
                       ? 'bg-emerald-50 border-emerald-200'
                       : 'bg-slate-50 border-slate-200 hover:border-amber-400'
                   }`}
@@ -356,7 +574,7 @@ export function PlanificacionBodega({ session, onRegistrar }) {
                   <input
                     type="checkbox"
                     checked={marcada}
-                    disabled={!!etapaPosterior}
+                    disabled={!!etapaPosterior || !!ing.omitida}
                     onChange={(e) =>
                       marcar(seleccion, linea, e.target.checked)
                     }
@@ -366,17 +584,22 @@ export function PlanificacionBodega({ session, onRegistrar }) {
                     <div className="flex flex-wrap justify-between gap-x-3">
                       <span
                         className={`font-bold ${
-                          marcada ? 'text-emerald-900' : 'text-slate-800'
+                          ing.omitida
+                            ? 'text-slate-500 line-through'
+                            : marcada
+                            ? 'text-emerald-900'
+                            : 'text-slate-800'
                         }`}
                       >
-                        {ing.nombre}
+                        {nombreLinea(ing)}
                       </span>
                       <span className="font-black text-slate-900">
                         {cantidadLegible(ing.cantidad, ing.unidad)}
                       </span>
                     </div>
-                    <Lotes ingrediente={ing} />
+                    {!ing.omitida && <Lotes ingrediente={ing} />}
                     <Avisos ingrediente={ing} />
+                    <EstadoLinea ingrediente={ing} />
                     {check ? (
                       <p className="text-[11px] text-emerald-700 mt-1.5 font-medium">
                         Marcado por {check.operario} a las {check.hora}
@@ -390,6 +613,13 @@ export function PlanificacionBodega({ session, onRegistrar }) {
                     )}
                   </div>
                 </label>
+                <AccionesLinea
+                  ot={seleccion}
+                  ingrediente={ing}
+                  session={session}
+                  bloqueada={marcada}
+                  onError={setErrorMsg}
+                />
               </li>
             );
           })}
@@ -1175,9 +1405,9 @@ export function AdminLotes() {
                                     >
                                       <div className="flex flex-wrap justify-between gap-x-3 gap-y-1">
                                         <span className="font-bold text-slate-800 text-sm">
-                                          {ing.nombre}{' '}
+                                          {nombreLinea(ing)}{' '}
                                           <span className="text-xs font-medium text-slate-400">
-                                            {ing.codigo}
+                                            {ing.codigoElegido || ing.codigo}
                                           </span>
                                           {ing.seccion && (
                                             <span className="ml-1.5 text-[10px] font-bold uppercase text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded">
@@ -1202,6 +1432,7 @@ export function AdminLotes() {
                                         <>
                                           <Lotes ingrediente={ing} />
                                           <Avisos ingrediente={ing} />
+                                          <EstadoLinea ingrediente={ing} />
                                           <div className="flex items-center justify-between mt-2">
                                             <span className="text-[11px] font-bold text-amber-700">
                                               {ing.loteManual ? 'Editado a mano' : ''}

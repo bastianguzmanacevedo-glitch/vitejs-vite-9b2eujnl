@@ -27,6 +27,7 @@ import {
   AlertTriangle,
   LogOut,
   ClipboardList,
+  PackageSearch,
   Settings,
 } from 'lucide-react';
 import {
@@ -40,6 +41,7 @@ import {
 import { AdminLotes, PlanificacionBodega } from './Planificacion';
 import Monitoreo from './Monitoreo';
 import Inventario from './Inventario';
+import ConteosBodega from './ConteosBodega';
 import Ajustes, {
   leerRecordado,
   guardarRecordado,
@@ -2282,7 +2284,7 @@ export default function App() {
               <div className="grid grid-cols-2 gap-1.5 p-1.5 bg-slate-200/60 rounded-2xl max-w-xl mx-auto">
                 {[
                   ['planificacion', 'Planificación', ClipboardList],
-                  ['registrar', 'Registrar OT', Camera],
+                  ['inventario', 'Inventario', PackageSearch],
                 ].map(([id, texto, Icono]) => (
                   <button
                     key={id}
@@ -2301,17 +2303,11 @@ export default function App() {
             )}
 
             {session.etapa === 'Bodega' && vistaBodega === 'planificacion' ? (
-              <PlanificacionBodega
-                session={session}
-                onRegistrar={(ot) => {
-                  setNumOt(ot.otNumber);
-                  setCategoriaSel(ot.categoria || '');
-                  setVariedadSel(ot.variedad || '');
-                  setErrorMsg('');
-                  setSuccessMsg('');
-                  setVistaBodega('registrar');
-                }}
-              />
+              <PlanificacionBodega session={session} />
+            ) : session.etapa === 'Bodega' ? (
+              // Bodega registra las OT desde la planificación; esta pestaña es
+              // para los conteos de inventario del día
+              <ConteosBodega session={session} />
             ) : (
               <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-100">
                 <h2 className="text-2xl font-black text-slate-800 mb-1">
