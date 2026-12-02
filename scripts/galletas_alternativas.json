@@ -1,4 +1,17 @@
 {
   "_descripcion": "Materias primas que la dosificadora de galletas puede cambiar en la app (Dosificación > Cambiar materia prima). Cada grupo son códigos que se reemplazan entre sí. Se suman a los grupos confirmados de SAP CONTROL/config/sustitutos.json (por ejemplo la harina galletera MP5006 y la Oro 2 MP5091). Después de editar: node scripts/generar_catalogo_galletas.mjs",
-  "grupos": []
+  "grupos": [
+    {
+      "nombre": "HUEVO",
+      "codigos": [
+        "MP5064",
+        "MP5040"
+      ],
+      "detalle": {
+        "MP5064": "HUEVO LIQUIDO LITRO",
+        "MP5040": "HUEVO QUEBRADO"
+      },
+      "origen": "Basti 2026-12-02: el huevo quebrado MP5040 reemplaza al huevo líquido en Dosificación de galletas"
+    }
+  ]
 }

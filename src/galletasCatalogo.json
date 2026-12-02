@@ -46,7 +46,13 @@
      "codigo": "MP5064",
      "nombre": "HUEVO LIQUIDO LITRO",
      "cantidad": 1.2,
-     "unidad": "L"
+     "unidad": "L",
+     "alternativas": [
+      {
+       "codigo": "MP5040",
+       "nombre": "HUEVO QUEBRADO"
+      }
+     ]
     },
     {
      "codigo": "MP5013",
@@ -113,7 +119,13 @@
      "codigo": "MP5064",
      "nombre": "HUEVO LIQUIDO LITRO",
      "cantidad": 2.5,
-     "unidad": "L"
+     "unidad": "L",
+     "alternativas": [
+      {
+       "codigo": "MP5040",
+       "nombre": "HUEVO QUEBRADO"
+      }
+     ]
     },
     {
      "codigo": "MP5011",
@@ -162,7 +174,13 @@
      "codigo": "MP5064",
      "nombre": "HUEVO LIQUIDO LITRO",
      "cantidad": 1.7,
-     "unidad": "L"
+     "unidad": "L",
+     "alternativas": [
+      {
+       "codigo": "MP5040",
+       "nombre": "HUEVO QUEBRADO"
+      }
+     ]
     },
     {
      "codigo": "MP5021",
@@ -223,7 +241,13 @@
      "codigo": "MP5064",
      "nombre": "HUEVO LIQUIDO LITRO",
      "cantidad": 1.4,
-     "unidad": "L"
+     "unidad": "L",
+     "alternativas": [
+      {
+       "codigo": "MP5040",
+       "nombre": "HUEVO QUEBRADO"
+      }
+     ]
     },
     {
      "codigo": "MP5011",
@@ -320,7 +344,13 @@
      "codigo": "MP5064",
      "nombre": "HUEVO LIQUIDO LITRO",
      "cantidad": 1.4,
-     "unidad": "L"
+     "unidad": "L",
+     "alternativas": [
+      {
+       "codigo": "MP5040",
+       "nombre": "HUEVO QUEBRADO"
+      }
+     ]
     },
     {
      "codigo": "MP5011",
@@ -411,7 +441,13 @@
      "codigo": "MP5064",
      "nombre": "HUEVO LIQUIDO LITRO",
      "cantidad": 1.5,
-     "unidad": "L"
+     "unidad": "L",
+     "alternativas": [
+      {
+       "codigo": "MP5040",
+       "nombre": "HUEVO QUEBRADO"
+      }
+     ]
     },
     {
      "codigo": "MP5013",
@@ -502,7 +538,13 @@
      "codigo": "MP5064",
      "nombre": "HUEVO LIQUIDO LITRO",
      "cantidad": 1.3,
-     "unidad": "L"
+     "unidad": "L",
+     "alternativas": [
+      {
+       "codigo": "MP5040",
+       "nombre": "HUEVO QUEBRADO"
+      }
+     ]
     },
     {
      "codigo": "MP5011",
@@ -593,7 +635,13 @@
      "codigo": "MP5064",
      "nombre": "HUEVO LIQUIDO LITRO",
      "cantidad": 1.3,
-     "unidad": "L"
+     "unidad": "L",
+     "alternativas": [
+      {
+       "codigo": "MP5040",
+       "nombre": "HUEVO QUEBRADO"
+      }
+     ]
     },
     {
      "codigo": "MP5013",
@@ -678,7 +726,13 @@
      "codigo": "MP5064",
      "nombre": "HUEVO LIQUIDO LITRO",
      "cantidad": 1.3,
-     "unidad": "L"
+     "unidad": "L",
+     "alternativas": [
+      {
+       "codigo": "MP5040",
+       "nombre": "HUEVO QUEBRADO"
+      }
+     ]
     },
     {
      "codigo": "MP5011",
@@ -757,7 +811,13 @@
      "codigo": "MP5064",
      "nombre": "HUEVO LIQUIDO LITRO",
      "cantidad": 0.95,
-     "unidad": "L"
+     "unidad": "L",
+     "alternativas": [
+      {
+       "codigo": "MP5040",
+       "nombre": "HUEVO QUEBRADO"
+      }
+     ]
     },
     {
      "codigo": "MP5011",
@@ -800,7 +860,13 @@
      "codigo": "MP5064",
      "nombre": "HUEVO LIQUIDO LITRO",
      "cantidad": 0.95,
-     "unidad": "L"
+     "unidad": "L",
+     "alternativas": [
+      {
+       "codigo": "MP5040",
+       "nombre": "HUEVO QUEBRADO"
+      }
+     ]
     },
     {
      "codigo": "MP5011",
@@ -843,7 +909,13 @@
      "codigo": "MP5064",
      "nombre": "HUEVO LIQUIDO LITRO",
      "cantidad": 1.2,
-     "unidad": "L"
+     "unidad": "L",
+     "alternativas": [
+      {
+       "codigo": "MP5040",
+       "nombre": "HUEVO QUEBRADO"
+      }
+     ]
     },
     {
      "codigo": "MP5011",
@@ -910,7 +982,13 @@
      "codigo": "MP5064",
      "nombre": "HUEVO LIQUIDO LITRO",
      "cantidad": 1.3,
-     "unidad": "L"
+     "unidad": "L",
+     "alternativas": [
+      {
+       "codigo": "MP5040",
+       "nombre": "HUEVO QUEBRADO"
+      }
+     ]
     },
     {
      "codigo": "MP5011",
@@ -995,7 +1073,13 @@
      "codigo": "MP5064",
      "nombre": "HUEVO LIQUIDO LITRO",
      "cantidad": 1.2,
-     "unidad": "L"
+     "unidad": "L",
+     "alternativas": [
+      {
+       "codigo": "MP5040",
+       "nombre": "HUEVO QUEBRADO"
+      }
+     ]
     },
     {
      "codigo": "MP5013",
@@ -1080,7 +1164,13 @@
      "codigo": "MP5064",
      "nombre": "HUEVO LIQUIDO LITRO",
      "cantidad": 1.3,
-     "unidad": "L"
+     "unidad": "L",
+     "alternativas": [
+      {
+       "codigo": "MP5040",
+       "nombre": "HUEVO QUEBRADO"
+      }
+     ]
     },
     {
      "codigo": "MP5011",
