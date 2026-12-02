@@ -10,7 +10,13 @@
      "codigo": "MP5006",
      "nombre": "HARINA GALLETERA (1X25 KG)",
      "cantidad": 6.4,
-     "unidad": "kg"
+     "unidad": "kg",
+     "alternativas": [
+      {
+       "codigo": "MP5091",
+       "nombre": "HARINA ORO 2 25KG (Molinera San Cristobal, galletera)"
+      }
+     ]
     },
     {
      "codigo": "MP5007",
@@ -89,7 +95,13 @@
      "codigo": "MP5006",
      "nombre": "HARINA GALLETERA (1X25 KG)",
      "cantidad": 6.2,
-     "unidad": "kg"
+     "unidad": "kg",
+     "alternativas": [
+      {
+       "codigo": "MP5091",
+       "nombre": "HARINA ORO 2 25KG (Molinera San Cristobal, galletera)"
+      }
+     ]
     },
     {
      "codigo": "MP5008",
@@ -126,7 +138,13 @@
      "codigo": "MP5006",
      "nombre": "HARINA GALLETERA (1X25 KG)",
      "cantidad": 7.3,
-     "unidad": "kg"
+     "unidad": "kg",
+     "alternativas": [
+      {
+       "codigo": "MP5091",
+       "nombre": "HARINA ORO 2 25KG (Molinera San Cristobal, galletera)"
+      }
+     ]
     },
     {
      "codigo": "MP5007",
@@ -169,7 +187,13 @@
      "codigo": "MP5006",
      "nombre": "HARINA GALLETERA (1X25 KG)",
      "cantidad": 6.4,
-     "unidad": "kg"
+     "unidad": "kg",
+     "alternativas": [
+      {
+       "codigo": "MP5091",
+       "nombre": "HARINA ORO 2 25KG (Molinera San Cristobal, galletera)"
+      }
+     ]
     },
     {
      "codigo": "MP5007",
@@ -260,7 +284,13 @@
      "codigo": "MP5006",
      "nombre": "HARINA GALLETERA (1X25 KG)",
      "cantidad": 6.4,
-     "unidad": "kg"
+     "unidad": "kg",
+     "alternativas": [
+      {
+       "codigo": "MP5091",
+       "nombre": "HARINA ORO 2 25KG (Molinera San Cristobal, galletera)"
+      }
+     ]
     },
     {
      "codigo": "MP5007",
@@ -345,7 +375,13 @@
      "codigo": "MP5006",
      "nombre": "HARINA GALLETERA (1X25 KG)",
      "cantidad": 7,
-     "unidad": "kg"
+     "unidad": "kg",
+     "alternativas": [
+      {
+       "codigo": "MP5091",
+       "nombre": "HARINA ORO 2 25KG (Molinera San Cristobal, galletera)"
+      }
+     ]
     },
     {
      "codigo": "MP5007",
@@ -430,7 +466,13 @@
      "codigo": "MP5006",
      "nombre": "HARINA GALLETERA (1X25 KG)",
      "cantidad": 6,
-     "unidad": "kg"
+     "unidad": "kg",
+     "alternativas": [
+      {
+       "codigo": "MP5091",
+       "nombre": "HARINA ORO 2 25KG (Molinera San Cristobal, galletera)"
+      }
+     ]
     },
     {
      "codigo": "MP5007",
@@ -515,7 +557,13 @@
      "codigo": "MP5006",
      "nombre": "HARINA GALLETERA (1X25 KG)",
      "cantidad": 5.3,
-     "unidad": "kg"
+     "unidad": "kg",
+     "alternativas": [
+      {
+       "codigo": "MP5091",
+       "nombre": "HARINA ORO 2 25KG (Molinera San Cristobal, galletera)"
+      }
+     ]
     },
     {
      "codigo": "MP5007",
@@ -594,7 +642,13 @@
      "codigo": "MP5006",
      "nombre": "HARINA GALLETERA (1X25 KG)",
      "cantidad": 5.5,
-     "unidad": "kg"
+     "unidad": "kg",
+     "alternativas": [
+      {
+       "codigo": "MP5091",
+       "nombre": "HARINA ORO 2 25KG (Molinera San Cristobal, galletera)"
+      }
+     ]
     },
     {
      "codigo": "MP5007",
@@ -685,7 +739,13 @@
      "codigo": "MP5006",
      "nombre": "HARINA GALLETERA (1X25 KG)",
      "cantidad": 7.5,
-     "unidad": "kg"
+     "unidad": "kg",
+     "alternativas": [
+      {
+       "codigo": "MP5091",
+       "nombre": "HARINA ORO 2 25KG (Molinera San Cristobal, galletera)"
+      }
+     ]
     },
     {
      "codigo": "MP5008",
@@ -722,7 +782,13 @@
      "codigo": "MP5006",
      "nombre": "HARINA GALLETERA (1X25 KG)",
      "cantidad": 7.5,
-     "unidad": "kg"
+     "unidad": "kg",
+     "alternativas": [
+      {
+       "codigo": "MP5091",
+       "nombre": "HARINA ORO 2 25KG (Molinera San Cristobal, galletera)"
+      }
+     ]
     },
     {
      "codigo": "MP5008",
@@ -759,7 +825,13 @@
      "codigo": "MP5006",
      "nombre": "HARINA GALLETERA (1X25 KG)",
      "cantidad": 7.5,
-     "unidad": "kg"
+     "unidad": "kg",
+     "alternativas": [
+      {
+       "codigo": "MP5091",
+       "nombre": "HARINA ORO 2 25KG (Molinera San Cristobal, galletera)"
+      }
+     ]
     },
     {
      "codigo": "MP5008",
@@ -802,7 +874,13 @@
      "codigo": "MP5006",
      "nombre": "HARINA GALLETERA (1X25 KG)",
      "cantidad": 6,
-     "unidad": "kg"
+     "unidad": "kg",
+     "alternativas": [
+      {
+       "codigo": "MP5091",
+       "nombre": "HARINA ORO 2 25KG (Molinera San Cristobal, galletera)"
+      }
+     ]
     },
     {
      "codigo": "MP5007",
@@ -881,7 +959,13 @@
      "codigo": "MP5006",
      "nombre": "HARINA GALLETERA (1X25 KG)",
      "cantidad": 6,
-     "unidad": "kg"
+     "unidad": "kg",
+     "alternativas": [
+      {
+       "codigo": "MP5091",
+       "nombre": "HARINA ORO 2 25KG (Molinera San Cristobal, galletera)"
+      }
+     ]
     },
     {
      "codigo": "MP5007",
@@ -960,7 +1044,13 @@
      "codigo": "MP5006",
      "nombre": "HARINA GALLETERA (1X25 KG)",
      "cantidad": 6,
-     "unidad": "kg"
+     "unidad": "kg",
+     "alternativas": [
+      {
+       "codigo": "MP5091",
+       "nombre": "HARINA ORO 2 25KG (Molinera San Cristobal, galletera)"
+      }
+     ]
     },
     {
      "codigo": "MP5007",

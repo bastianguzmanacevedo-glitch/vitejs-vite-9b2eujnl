@@ -8,6 +8,28 @@ const g = JSON.parse(readFileSync(origen, 'utf8').replace(/^\uFEFF/, ''));
 const enUso = (x) => x.usadoDesdeOct2026;
 const unidadMp = (nombre) => (/LITRO|LIQUID/i.test(nombre) ? 'L' : 'kg');
 
+// Materias primas que se pueden cambiar en Dosificación: grupos confirmados de
+// sustitutos.json (Sapi, solo lectura) más los de scripts/galletas_alternativas.json
+const leer = (ruta) => {
+  try {
+    return JSON.parse(readFileSync(ruta, 'utf8').replace(/^﻿/, ''));
+  } catch {
+    return { grupos: [] };
+  }
+};
+const grupos = [
+  ...leer('C:/Proyects/SAP CONTROL/config/sustitutos.json').grupos.filter((x) => x.confirmado),
+  ...leer('scripts/galletas_alternativas.json').grupos,
+];
+const nombres = {};
+for (const x of g.granel) for (const m of x.materiasPrimasPorBatch || []) nombres[m.codigo] ??= m.nombre;
+for (const gr of grupos) for (const [c, n] of Object.entries(gr.detalle || {})) nombres[c] ??= n;
+const alternativasDe = (codigo) => {
+  const set = new Set();
+  for (const gr of grupos) if (gr.codigos.includes(codigo)) gr.codigos.forEach((c) => c !== codigo && set.add(c));
+  return [...set].map((c) => ({ codigo: c, nombre: nombres[c] || c }));
+};
+
 const catalogo = {
   generado: g.generado,
   granel: g.granel.filter(enUso).map((x) => ({
@@ -19,6 +41,7 @@ const catalogo = {
       nombre: m.nombre,
       cantidad: m.cantidad,
       unidad: unidadMp(m.nombre),
+      ...(alternativasDe(m.codigo).length ? { alternativas: alternativasDe(m.codigo) } : {}),
     })),
   })),
   decorados: g.decorados.filter(enUso).map((x) => ({

@@ -9,22 +9,18 @@ import {
   serverTimestamp,
   where,
 } from 'firebase/firestore';
-import {
-  AlertTriangle,
-  CheckCircle,
-  Cookie,
-  Package,
-  Palette,
-  Scale,
-  Trash2,
-} from 'lucide-react';
+import { AlertTriangle, CheckCircle, Cookie, Package, Palette, Scale, Trash2 } from 'lucide-react';
 import { COL_GALLETAS, db } from './firebase';
 import { isoLocal, rangoPreset } from './catalogo';
 import CATALOGO from './galletasCatalogo.json';
 
 // --- GALLETAS: sin planificación ni OT; se registra por producto y fecha ---
 export const PUESTOS_GALLETAS = [
-  { id: 'Dosificación', icon: Scale, descripcion: 'Pesaje de materias primas por batch' },
+  {
+    id: 'Dosificación',
+    icon: Scale,
+    descripcion: 'Pesaje de materias primas por batch',
+  },
   { id: 'Producción', icon: Cookie, descripcion: 'De masa a galletas granel' },
   { id: 'Decoración', icon: Palette, descripcion: 'Bandejas decoradas' },
   { id: 'PT', icon: Package, descripcion: 'Producto terminado en cajas' },
@@ -32,18 +28,19 @@ export const PUESTOS_GALLETAS = [
 
 const ESTILO_INPUT =
   'w-full px-4 py-3 rounded-xl border border-slate-200 text-sm font-medium bg-slate-50 focus:bg-white focus:ring-2 focus:ring-amber-500 transition-all';
-const ESTILO_LABEL =
-  'block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5';
+const ESTILO_LABEL = 'block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5';
 
 const ES_ENTERO = /^\d+$/;
-const fmt = (n, dec = 0) =>
-  Number(n || 0).toLocaleString('es-CL', { maximumFractionDigits: dec });
+const fmt = (n, dec = 0) => Number(n || 0).toLocaleString('es-CL', { maximumFractionDigits: dec });
 const ahora = () => {
   const d = new Date();
   return {
     fecha: isoLocal(d),
     fechaStr: d.toLocaleDateString('es-CL'),
-    horaStr: d.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' }),
+    horaStr: d.toLocaleTimeString('es-CL', {
+      hour: '2-digit',
+      minute: '2-digit',
+    }),
   };
 };
 const productosDe = (puesto) =>
@@ -52,7 +49,11 @@ const productosDe = (puesto) =>
 // Texto corto de lo registrado (Monitoreo y listas)
 export const textoGalleta = (r) => {
   if (r.puesto === 'Dosificación') {
-    return `${r.batches} batch${r.batches === 1 ? '' : 'es'} dosificado${r.batches === 1 ? '' : 's'}`;
+    const cambios = (r.materias || [])
+      .filter((m) => m.codigoElegido)
+      .map((m) => ` · usó ${m.nombreElegido} (${m.codigoElegido}) en vez de ${m.nombre}`)
+      .join('');
+    return `${r.batches} batch${r.batches === 1 ? '' : 'es'} dosificado${r.batches === 1 ? '' : 's'}${cambios}`;
   }
   if (r.puesto === 'Producción') {
     return `${r.batches} batch · ${fmt(r.cantidadElaborada)} u elaboradas · merma ${fmt(r.merma)} u`;
@@ -110,6 +111,9 @@ const FormularioPuesto = ({ puesto, session }) => {
   const [codigo, setCodigo] = useState('');
   const [batches, setBatches] = useState('1');
   const [marcadas, setMarcadas] = useState({});
+  // Materia prima cambiada por línea (código de la receta -> alternativa elegida)
+  const [elegidas, setElegidas] = useState({});
+  const [cambiando, setCambiando] = useState(null);
   const [elaborada, setElaborada] = useState('');
   const [merma, setMerma] = useState('');
   const [bandejas, setBandejas] = useState('');
@@ -133,6 +137,8 @@ const FormularioPuesto = ({ puesto, session }) => {
     setCodigo('');
     setBatches('1');
     setMarcadas({});
+    setElegidas({});
+    setCambiando(null);
     setElaborada('');
     setMerma('');
     setBandejas('');
@@ -153,18 +159,25 @@ const FormularioPuesto = ({ puesto, session }) => {
     if (puesto === 'Dosificación') {
       const faltan = producto.materias.filter((m) => !marcadas[m.codigo]);
       if (faltan.length) {
-        return setErrorMsg(`Falta marcar: ${faltan.map((m) => m.nombre).join(', ')}`);
+        const nombreUsado = (m) =>
+          (m.alternativas || []).find((x) => x.codigo === elegidas[m.codigo])?.nombre || m.nombre;
+        return setErrorMsg(`Falta marcar: ${faltan.map(nombreUsado).join(', ')}`);
       }
-      datos.materias = producto.materias.map((m) => ({
-        ...m,
-        cantidad: Math.round(m.cantidad * nBatches * 1000) / 1000,
-      }));
+      datos.materias = producto.materias.map(({ alternativas, ...m }) => {
+        const alt = (alternativas || []).find((a) => a.codigo === elegidas[m.codigo]);
+        return {
+          ...m,
+          cantidad: Math.round(m.cantidad * nBatches * 1000) / 1000,
+          ...(alt ? { codigoElegido: alt.codigo, nombreElegido: alt.nombre } : {}),
+        };
+      });
     }
     if (puesto === 'Producción') {
       if (!ES_ENTERO.test(elaborada.trim())) {
         return setErrorMsg('Ingresa la cantidad elaborada (unidades reales)');
       }
-      if (!ES_ENTERO.test(merma.trim())) return setErrorMsg('Ingresa la merma en unidades (0 si no hubo)');
+      if (!ES_ENTERO.test(merma.trim()))
+        return setErrorMsg('Ingresa la merma en unidades (0 si no hubo)');
       datos.rendimientoTeorico = rendimiento;
       datos.cantidadElaborada = Number(elaborada);
       datos.merma = Number(merma);
@@ -173,7 +186,8 @@ const FormularioPuesto = ({ puesto, session }) => {
       if (!ES_ENTERO.test(bandejas.trim()) || Number(bandejas) <= 0) {
         return setErrorMsg('Ingresa las bandejas decoradas');
       }
-      const unidades = unidadesDeco ?? (ES_ENTERO.test(unidadesManual) ? Number(unidadesManual) : null);
+      const unidades =
+        unidadesDeco ?? (ES_ENTERO.test(unidadesManual) ? Number(unidadesManual) : null);
       if (unidades == null) return setErrorMsg('Ingresa las unidades decoradas');
       datos.bandejas = Number(bandejas);
       datos.porBandeja = producto.porBandeja ?? null;
@@ -225,7 +239,11 @@ const FormularioPuesto = ({ puesto, session }) => {
 
       <div>
         <label className={ESTILO_LABEL}>
-          {puesto === 'Decoración' ? 'Variedad decorada' : puesto === 'PT' ? 'Producto terminado' : 'Galleta'}
+          {puesto === 'Decoración'
+            ? 'Variedad decorada'
+            : puesto === 'PT'
+              ? 'Producto terminado'
+              : 'Galleta'}
         </label>
         <select
           aria-label="Producto"
@@ -233,6 +251,8 @@ const FormularioPuesto = ({ puesto, session }) => {
           onChange={(e) => {
             setCodigo(e.target.value);
             setMarcadas({});
+            setElegidas({});
+            setCambiando(null);
             setErrorMsg('');
           }}
           className={ESTILO_INPUT}
@@ -266,31 +286,100 @@ const FormularioPuesto = ({ puesto, session }) => {
       {puesto === 'Dosificación' && producto && nBatches > 0 && (
         <div className="space-y-2">
           <p className={ESTILO_LABEL}>
-            Materias primas para {nBatches} batch{nBatches === 1 ? '' : 'es'} (marca cada una al pesarla)
+            Materias primas para {nBatches} batch{nBatches === 1 ? '' : 'es'} (marca cada una al
+            pesarla)
           </p>
           {producto.materias.map((m) => {
             const ok = !!marcadas[m.codigo];
+            const alt = (m.alternativas || []).find((a) => a.codigo === elegidas[m.codigo]);
             return (
-              <label
-                key={m.codigo}
-                className={`flex items-center gap-3 p-3.5 rounded-2xl border cursor-pointer transition-all ${
-                  ok ? 'bg-emerald-50 border-emerald-300' : 'bg-slate-50 border-slate-200'
-                }`}
-              >
-                <input
-                  type="checkbox"
-                  checked={ok}
-                  onChange={(e) => setMarcadas((x) => ({ ...x, [m.codigo]: e.target.checked }))}
-                  className="w-5 h-5 accent-emerald-600 [color-scheme:light]"
-                />
-                <span className="flex-1 min-w-0">
-                  <span className="block text-sm font-bold text-slate-800">{m.nombre}</span>
-                  <span className="text-xs text-slate-500">{m.codigo}</span>
-                </span>
-                <span className="font-mono text-sm font-black text-slate-700 whitespace-nowrap">
-                  {fmt(m.cantidad * nBatches, 3)} {m.unidad}
-                </span>
-              </label>
+              <div key={m.codigo}>
+                <label
+                  key={m.codigo}
+                  className={`flex items-center gap-3 p-3.5 rounded-2xl border cursor-pointer transition-all ${
+                    ok ? 'bg-emerald-50 border-emerald-300' : 'bg-slate-50 border-slate-200'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={ok}
+                    onChange={(e) =>
+                      setMarcadas((x) => ({
+                        ...x,
+                        [m.codigo]: e.target.checked,
+                      }))
+                    }
+                    className="w-5 h-5 accent-emerald-600 [color-scheme:light]"
+                  />
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-sm font-bold text-slate-800">
+                      {alt ? alt.nombre : m.nombre}
+                    </span>
+                    <span className="text-xs text-slate-500">{alt ? alt.codigo : m.codigo}</span>
+                    {alt && (
+                      <span className="block text-xs font-bold text-indigo-700">
+                        En vez de {m.nombre} ({m.codigo})
+                      </span>
+                    )}
+                  </span>
+                  <span className="font-mono text-sm font-black text-slate-700 whitespace-nowrap">
+                    {fmt(m.cantidad * nBatches, 3)} {m.unidad}
+                  </span>
+                </label>
+                {m.alternativas?.length > 0 && (
+                  <div className="mt-1.5 pl-1 space-y-2">
+                    <button
+                      type="button"
+                      onClick={() => setCambiando(cambiando === m.codigo ? null : m.codigo)}
+                      className="text-xs font-bold px-3 py-1.5 rounded-lg border bg-white border-indigo-200 text-indigo-700 hover:border-indigo-400 transition-all"
+                    >
+                      Cambiar materia prima
+                    </button>
+                    {cambiando === m.codigo && (
+                      <div className="p-3 bg-indigo-50/60 border border-indigo-200 rounded-xl space-y-2">
+                        <p className="text-xs font-bold text-indigo-900">
+                          ¿Qué materia prima se usa?
+                        </p>
+                        {[
+                          { codigo: m.codigo, nombre: m.nombre, receta: true },
+                          ...m.alternativas,
+                        ].map((a) => {
+                          const actual = (elegidas[m.codigo] || m.codigo) === a.codigo;
+                          return (
+                            <button
+                              key={a.codigo}
+                              type="button"
+                              disabled={actual}
+                              onClick={() => {
+                                setElegidas((x) => {
+                                  const n = { ...x };
+                                  if (a.receta) delete n[m.codigo];
+                                  else n[m.codigo] = a.codigo;
+                                  return n;
+                                });
+                                setMarcadas((x) => ({
+                                  ...x,
+                                  [m.codigo]: false,
+                                }));
+                                setCambiando(null);
+                              }}
+                              className={`w-full text-left p-2.5 rounded-lg border text-sm transition-all ${
+                                actual
+                                  ? 'bg-indigo-600 border-indigo-600 text-white'
+                                  : 'bg-white border-slate-200 text-slate-700 hover:border-indigo-400'
+                              }`}
+                            >
+                              <span className="font-bold">{a.nombre}</span>{' '}
+                              <span className="text-xs opacity-75">({a.codigo})</span>
+                              {a.receta && <span className="text-xs opacity-75"> · receta</span>}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
             );
           })}
         </div>
@@ -346,7 +435,8 @@ const FormularioPuesto = ({ puesto, session }) => {
           </div>
           <div>
             <label className={ESTILO_LABEL}>
-              Unidades{producto?.porBandeja ? ` (${producto.porBandeja} por bandeja)` : ''}
+              Unidades
+              {producto?.porBandeja ? ` (${producto.porBandeja} por bandeja)` : ''}
             </label>
             {producto && !producto.porBandeja ? (
               <input
@@ -369,7 +459,8 @@ const FormularioPuesto = ({ puesto, session }) => {
       {puesto === 'PT' && (
         <div>
           <label className={ESTILO_LABEL}>
-            Cajas{producto?.bolsasPorCaja ? ` (${producto.bolsasPorCaja} bolsas por caja)` : ''}
+            Cajas
+            {producto?.bolsasPorCaja ? ` (${producto.bolsasPorCaja} bolsas por caja)` : ''}
           </label>
           <input
             type="text"
@@ -401,7 +492,9 @@ const FormularioPuesto = ({ puesto, session }) => {
         disabled={guardando}
         className="w-full py-4 px-4 bg-amber-700 hover:bg-amber-800 disabled:bg-slate-300 text-white font-bold rounded-2xl shadow-lg shadow-amber-900/20 flex items-center justify-center gap-2 text-base"
       >
-        {guardando ? 'Guardando...' : (
+        {guardando ? (
+          'Guardando...'
+        ) : (
           <>
             <CheckCircle className="w-5 h-5" /> Registrar en {puesto}
           </>
@@ -493,7 +586,11 @@ export function GalletasAdmin() {
     const por = (puesto, campos) => {
       const mapa = new Map();
       for (const r of registros.filter((x) => x.puesto === puesto)) {
-        const t = mapa.get(r.codigo) || { codigo: r.codigo, nombre: r.nombre, registros: 0 };
+        const t = mapa.get(r.codigo) || {
+          codigo: r.codigo,
+          nombre: r.nombre,
+          registros: 0,
+        };
         t.registros += 1;
         for (const c of campos) t[c] = (t[c] || 0) + (r[c] || 0);
         mapa.set(r.codigo, t);
@@ -521,7 +618,9 @@ export function GalletasAdmin() {
               <tr>
                 <th className="px-5 py-2">Producto</th>
                 {columnas.map(([, t]) => (
-                  <th key={t} className="px-4 py-2 text-right">{t}</th>
+                  <th key={t} className="px-4 py-2 text-right">
+                    {t}
+                  </th>
                 ))}
               </tr>
             </thead>
@@ -633,8 +732,16 @@ export function GalletasAdmin() {
             ['unidades', 'Unidades'],
           ]}
         />
-        <Tabla titulo="Producto terminado (PT)" filas={resumen.pt} columnas={[['cajas', 'Cajas']]} />
-        <Tabla titulo="Dosificación" filas={resumen.dosificacion} columnas={[['batches', 'Batches']]} />
+        <Tabla
+          titulo="Producto terminado (PT)"
+          filas={resumen.pt}
+          columnas={[['cajas', 'Cajas']]}
+        />
+        <Tabla
+          titulo="Dosificación"
+          filas={resumen.dosificacion}
+          columnas={[['batches', 'Batches']]}
+        />
       </div>
 
       <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">

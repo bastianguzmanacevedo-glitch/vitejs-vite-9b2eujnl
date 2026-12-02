@@ -1,0 +1,4 @@
+{
+  "_descripcion": "Materias primas que la dosificadora de galletas puede cambiar en la app (Dosificación > Cambiar materia prima). Cada grupo son códigos que se reemplazan entre sí. Se suman a los grupos confirmados de SAP CONTROL/config/sustitutos.json (por ejemplo la harina galletera MP5006 y la Oro 2 MP5091). Después de editar: node scripts/generar_catalogo_galletas.mjs",
+  "grupos": []
+}
