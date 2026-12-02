@@ -11,7 +11,11 @@
         "MP5064": "HUEVO LIQUIDO LITRO",
         "MP5040": "HUEVO QUEBRADO"
       },
-      "origen": "Basti 2026-12-02: el huevo quebrado MP5040 reemplaza al huevo líquido en Dosificación de galletas"
+      "origen": "Basti 2026-12-02: el huevo quebrado MP5040 reemplaza al huevo líquido en Dosificación de galletas",
+      "unidades": {
+        "MP5040": "u"
+      }
     }
-  ]
+  ],
+  "_unidades": "unidades: unidad propia de una alternativa. Con \"u\" la dosificadora escribe cuántas usó (el huevo quebrado se descuenta en unidades en SAP)."
 }

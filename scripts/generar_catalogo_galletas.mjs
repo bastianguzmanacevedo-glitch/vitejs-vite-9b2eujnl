@@ -22,12 +22,21 @@ const grupos = [
   ...leer('scripts/galletas_alternativas.json').grupos,
 ];
 const nombres = {};
-for (const x of g.granel) for (const m of x.materiasPrimasPorBatch || []) nombres[m.codigo] ??= m.nombre;
+for (const x of g.granel)
+  for (const m of x.materiasPrimasPorBatch || []) nombres[m.codigo] ??= m.nombre;
 for (const gr of grupos) for (const [c, n] of Object.entries(gr.detalle || {})) nombres[c] ??= n;
+// Unidad propia de una alternativa (por ejemplo huevo quebrado en unidades): la app pide la cantidad
+const unidades = {};
+for (const gr of grupos) Object.assign(unidades, gr.unidades || {});
 const alternativasDe = (codigo) => {
   const set = new Set();
-  for (const gr of grupos) if (gr.codigos.includes(codigo)) gr.codigos.forEach((c) => c !== codigo && set.add(c));
-  return [...set].map((c) => ({ codigo: c, nombre: nombres[c] || c }));
+  for (const gr of grupos)
+    if (gr.codigos.includes(codigo)) gr.codigos.forEach((c) => c !== codigo && set.add(c));
+  return [...set].map((c) => ({
+    codigo: c,
+    nombre: nombres[c] || c,
+    ...(unidades[c] ? { unidad: unidades[c] } : {}),
+  }));
 };
 
 const catalogo = {
@@ -48,7 +57,11 @@ const catalogo = {
     codigo: x.codigo,
     nombre: x.nombre,
     porBandeja: x.unidadesPorBandeja ?? null,
-    consume: (x.consume || []).map((c) => ({ codigo: c.codigo, nombre: c.nombre, porUnidad: c.porUnidad })),
+    consume: (x.consume || []).map((c) => ({
+      codigo: c.codigo,
+      nombre: c.nombre,
+      porUnidad: c.porUnidad,
+    })),
   })),
   pt: g.pt.filter(enUso).map((x) => ({
     codigo: x.codigo,
@@ -57,4 +70,6 @@ const catalogo = {
   })),
 };
 writeFileSync('src/galletasCatalogo.json', `${JSON.stringify(catalogo, null, 1)}\n`);
-console.log(`granel ${catalogo.granel.length}, decorados ${catalogo.decorados.length}, PT ${catalogo.pt.length}`);
+console.log(
+  `granel ${catalogo.granel.length}, decorados ${catalogo.decorados.length}, PT ${catalogo.pt.length}`
+);

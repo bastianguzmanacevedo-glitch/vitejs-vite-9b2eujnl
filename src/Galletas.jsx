@@ -51,7 +51,12 @@ export const textoGalleta = (r) => {
   if (r.puesto === 'Dosificación') {
     const cambios = (r.materias || [])
       .filter((m) => m.codigoElegido)
-      .map((m) => ` · usó ${m.nombreElegido} (${m.codigoElegido}) en vez de ${m.nombre}`)
+      .map(
+        (m) =>
+          ` · usó ${m.nombreElegido} (${m.codigoElegido})${
+            m.cantidadElegida != null ? ` ${fmt(m.cantidadElegida)} ${m.unidadElegida}` : ''
+          } en vez de ${m.nombre}`
+      )
       .join('');
     return `${r.batches} batch${r.batches === 1 ? '' : 'es'} dosificado${r.batches === 1 ? '' : 's'}${cambios}`;
   }
@@ -114,6 +119,8 @@ const FormularioPuesto = ({ puesto, session }) => {
   // Materia prima cambiada por línea (código de la receta -> alternativa elegida)
   const [elegidas, setElegidas] = useState({});
   const [cambiando, setCambiando] = useState(null);
+  // Cantidad usada de una alternativa con unidad propia (ej. huevos quebrados en unidades)
+  const [cantAlt, setCantAlt] = useState({});
   const [elaborada, setElaborada] = useState('');
   const [merma, setMerma] = useState('');
   const [bandejas, setBandejas] = useState('');
@@ -139,6 +146,7 @@ const FormularioPuesto = ({ puesto, session }) => {
     setMarcadas({});
     setElegidas({});
     setCambiando(null);
+    setCantAlt({});
     setElaborada('');
     setMerma('');
     setBandejas('');
@@ -163,12 +171,24 @@ const FormularioPuesto = ({ puesto, session }) => {
           (m.alternativas || []).find((x) => x.codigo === elegidas[m.codigo])?.nombre || m.nombre;
         return setErrorMsg(`Falta marcar: ${faltan.map(nombreUsado).join(', ')}`);
       }
+      for (const m of producto.materias) {
+        const alt = (m.alternativas || []).find((a) => a.codigo === elegidas[m.codigo]);
+        if (
+          alt?.unidad &&
+          !(ES_ENTERO.test(cantAlt[m.codigo] || '') && Number(cantAlt[m.codigo]) > 0)
+        ) {
+          return setErrorMsg(`Ingresa cuántas unidades de ${alt.nombre} usaste`);
+        }
+      }
       datos.materias = producto.materias.map(({ alternativas, ...m }) => {
         const alt = (alternativas || []).find((a) => a.codigo === elegidas[m.codigo]);
         return {
           ...m,
           cantidad: Math.round(m.cantidad * nBatches * 1000) / 1000,
           ...(alt ? { codigoElegido: alt.codigo, nombreElegido: alt.nombre } : {}),
+          ...(alt?.unidad
+            ? { cantidadElegida: Number(cantAlt[m.codigo]), unidadElegida: alt.unidad }
+            : {}),
         };
       });
     }
@@ -323,18 +343,42 @@ const FormularioPuesto = ({ puesto, session }) => {
                     )}
                   </span>
                   <span className="font-mono text-sm font-black text-slate-700 whitespace-nowrap">
-                    {fmt(m.cantidad * nBatches, 3)} {m.unidad}
+                    {alt?.unidad
+                      ? `${cantAlt[m.codigo] || '?'} ${alt.unidad}`
+                      : `${fmt(m.cantidad * nBatches, 3)} ${m.unidad}`}
                   </span>
                 </label>
                 {m.alternativas?.length > 0 && (
                   <div className="mt-1.5 pl-1 space-y-2">
-                    <button
-                      type="button"
-                      onClick={() => setCambiando(cambiando === m.codigo ? null : m.codigo)}
-                      className="text-xs font-bold px-3 py-1.5 rounded-lg border bg-white border-indigo-200 text-indigo-700 hover:border-indigo-400 transition-all"
-                    >
-                      Cambiar materia prima
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setCambiando(cambiando === m.codigo ? null : m.codigo)}
+                        className="text-xs font-bold px-3 py-1.5 rounded-lg border bg-white border-indigo-200 text-indigo-700 hover:border-indigo-400 transition-all"
+                      >
+                        Cambiar materia prima
+                      </button>
+                      {alt?.unidad && (
+                        <label className="flex items-center gap-2 text-xs font-bold text-indigo-900">
+                          Cantidad usada
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            aria-label={`Cantidad de ${alt.nombre}`}
+                            value={cantAlt[m.codigo] || ''}
+                            onChange={(e) =>
+                              setCantAlt((x) => ({
+                                ...x,
+                                [m.codigo]: e.target.value.replace(/D/g, ''),
+                              }))
+                            }
+                            placeholder="Ej. 40"
+                            className="w-24 px-3 py-1.5 rounded-lg border border-indigo-300 bg-white text-sm font-bold text-slate-800 focus:ring-2 focus:ring-indigo-400"
+                          />
+                          {alt.unidad === 'u' ? 'unidades' : alt.unidad}
+                        </label>
+                      )}
+                    </div>
                     {cambiando === m.codigo && (
                       <div className="p-3 bg-indigo-50/60 border border-indigo-200 rounded-xl space-y-2">
                         <p className="text-xs font-bold text-indigo-900">
