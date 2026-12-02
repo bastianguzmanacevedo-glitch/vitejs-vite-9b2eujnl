@@ -349,12 +349,12 @@ const FormularioPuesto = ({ puesto, session }) => {
                   </span>
                 </label>
                 {m.alternativas?.length > 0 && (
-                  <div className="mt-1.5 pl-1 space-y-2">
-                    <div className="flex flex-wrap items-center gap-2">
+                  <div className="mt-2 space-y-2">
+                    <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
                       <button
                         type="button"
                         onClick={() => setCambiando(cambiando === m.codigo ? null : m.codigo)}
-                        className="text-xs font-bold px-3 py-1.5 rounded-lg border bg-white border-indigo-200 text-indigo-700 hover:border-indigo-400 transition-all"
+                        className="text-sm font-bold px-5 py-2.5 rounded-xl border bg-white border-indigo-200 text-indigo-700 hover:border-indigo-400 transition-all"
                       >
                         Cambiar materia prima
                       </button>
