@@ -618,13 +618,16 @@ export default function App() {
   // Bodega y Amasado: el pan y la variedad salen de la planificación de la OT
   useEffect(() => {
     const plan = infoOt?.plan;
-    if (
-      (etapaActual !== 'Amasado' && etapaActual !== 'Bodega') ||
-      !plan ||
-      !CATALOGO_PAN[plan.categoria]
-    ) {
+    if (etapaActual !== 'Amasado' && etapaActual !== 'Bodega') return;
+    // OT sin planificación: no se arrastra el pan de la OT anterior, para que
+    // el operario lo elija mirando la OT física (así quedaron Mini Ciabatta
+    // como Mini Toscano, OT 18573-18575, 01/12/2026)
+    if (infoOt && !infoOt.cargando && !infoOt.error && !plan) {
+      setCategoriaSel('');
+      setVariedadSel('');
       return;
     }
+    if (!plan || !CATALOGO_PAN[plan.categoria]) return;
     setCategoriaSel(plan.categoria);
     setVariedadSel(
       CATALOGO_PAN[plan.categoria].includes(plan.variedad) ? plan.variedad : ''
@@ -2465,7 +2468,7 @@ export default function App() {
                       <>
                       <p className="-mb-2 text-xs font-bold text-amber-700">
                         {pideCarro
-                          ? 'Esta OT no está en la planificación: elige el pan.'
+                          ? 'Esta OT no está en la planificación de SAP: revisa que el N° de OT esté bien escrito. Si está bien, elige el pan mirando la OT física.'
                           : 'No se encontró el pan de esta OT: elígelo según la OT física.'}
                       </p>
                       <div className="grid grid-cols-2 gap-4">
