@@ -47,6 +47,27 @@ const productosDe = (puesto) =>
   puesto === 'Decoración' ? CATALOGO.decorados : puesto === 'PT' ? CATALOGO.pt : CATALOGO.granel;
 
 // Texto corto de lo registrado (Monitoreo y listas)
+// Control de liberación de las fichas P04-R21 (decorado) y P04-R15 (PT)
+const CONTROLES_LIBERACION = {
+  Decoración: [['producto', 'Producto decorado']],
+  PT: [
+    ['etiquetaProducto', 'Etiqueta corresponde al producto'],
+    ['etiquetaCaja', 'Etiqueta corresponde a la caja'],
+    ['fechaElaboracion', 'Corresponde la fecha de elaboración'],
+  ],
+};
+const ACCIONES_LIBERACION = [
+  'Se pide cambio de etiqueta',
+  'Se pide cambio de fecha',
+  'Se pide completar OT',
+];
+const textoLiberacion = (c) =>
+  !c
+    ? ''
+    : c.cumple
+      ? ` · liberación: cumple (${c.liberadoPor})`
+      : ` · liberación: NO cumple, ${c.accionCorrectiva.toLowerCase()} (${c.liberadoPor})`;
+
 export const textoGalleta = (r) => {
   if (r.puesto === 'Dosificación') {
     const cambios = (r.materias || [])
@@ -63,8 +84,11 @@ export const textoGalleta = (r) => {
   if (r.puesto === 'Producción') {
     return `${r.batches} batch · ${fmt(r.cantidadElaborada)} u elaboradas · merma ${fmt(r.merma)} u`;
   }
-  if (r.puesto === 'Decoración') return `${fmt(r.bandejas)} bandejas · ${fmt(r.unidades)} u`;
-  if (r.puesto === 'PT') return `${fmt(r.cajas)} cajas`;
+  if (r.puesto === 'Decoración') {
+    const mermaDeco = r.merma != null ? ` · merma ${fmt(r.merma)} u` : '';
+    return `${fmt(r.bandejas)} bandejas · ${fmt(r.unidades)} u${mermaDeco}${textoLiberacion(r.controlLiberacion)}`;
+  }
+  if (r.puesto === 'PT') return `${fmt(r.cajas)} cajas${textoLiberacion(r.controlLiberacion)}`;
   return '';
 };
 
@@ -126,6 +150,10 @@ const FormularioPuesto = ({ puesto, session }) => {
   const [bandejas, setBandejas] = useState('');
   const [unidadesManual, setUnidadesManual] = useState('');
   const [cajas, setCajas] = useState('');
+  // Control de liberación: { control: true | false }, acción correctiva y quién libera
+  const [liberacion, setLiberacion] = useState({});
+  const [accionLib, setAccionLib] = useState('');
+  const [liberadoPor, setLiberadoPor] = useState('');
   const [obs, setObs] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -140,6 +168,9 @@ const FormularioPuesto = ({ puesto, session }) => {
       ? Number(bandejas) * producto.porBandeja
       : null;
 
+  const controles = CONTROLES_LIBERACION[puesto] || [];
+  const noCumple = controles.some(([id]) => liberacion[id] === false);
+
   const limpiar = () => {
     setCodigo('');
     setBatches('1');
@@ -152,6 +183,9 @@ const FormularioPuesto = ({ puesto, session }) => {
     setBandejas('');
     setUnidadesManual('');
     setCajas('');
+    setLiberacion({});
+    setAccionLib('');
+    setLiberadoPor('');
     setObs('');
   };
 
@@ -212,6 +246,9 @@ const FormularioPuesto = ({ puesto, session }) => {
       datos.bandejas = Number(bandejas);
       datos.porBandeja = producto.porBandeja ?? null;
       datos.unidades = unidades;
+      if (!ES_ENTERO.test(merma.trim()))
+        return setErrorMsg('Ingresa la merma en unidades (0 si no hubo)');
+      datos.merma = Number(merma);
     }
     if (puesto === 'PT') {
       if (!ES_ENTERO.test(cajas.trim()) || Number(cajas) <= 0) {
@@ -219,6 +256,20 @@ const FormularioPuesto = ({ puesto, session }) => {
       }
       datos.cajas = Number(cajas);
       datos.bolsasPorCaja = producto.bolsasPorCaja ?? null;
+    }
+    if (controles.length) {
+      const falta = controles.find(([id]) => liberacion[id] == null);
+      if (falta) return setErrorMsg(`Control de liberación: marca si cumple "${falta[1]}"`);
+      if (noCumple && !accionLib) {
+        return setErrorMsg('Control de liberación: elige la acción correctiva');
+      }
+      if (!liberadoPor.trim()) return setErrorMsg('Control de liberación: escribe quién libera');
+      datos.controlLiberacion = {
+        cumple: !noCumple,
+        controles: Object.fromEntries(controles.map(([id]) => [id, liberacion[id]])),
+        accionCorrectiva: noCumple ? accionLib : null,
+        liberadoPor: liberadoPor.trim(),
+      };
     }
     setErrorMsg('');
     setGuardando(true);
@@ -497,6 +548,18 @@ const FormularioPuesto = ({ puesto, session }) => {
               </p>
             )}
           </div>
+          <div className="col-span-2">
+            <label className={ESTILO_LABEL}>Merma (u)</label>
+            <input
+              type="text"
+              inputMode="numeric"
+              aria-label="Merma"
+              value={merma}
+              onChange={(e) => setMerma(e.target.value.replace(/\D/g, ''))}
+              placeholder="0 si no hubo"
+              className={ESTILO_INPUT}
+            />
+          </div>
         </div>
       )}
 
@@ -514,6 +577,62 @@ const FormularioPuesto = ({ puesto, session }) => {
             onChange={(e) => setCajas(e.target.value.replace(/\D/g, ''))}
             className={ESTILO_INPUT}
           />
+        </div>
+      )}
+
+      {controles.length > 0 && (
+        <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-4">
+          <p className="text-sm font-black text-slate-800">Control de liberación</p>
+          {controles.map(([id, textoControl]) => (
+            <div key={id} className="space-y-2">
+              <p className="text-sm font-bold text-slate-700">{textoControl}</p>
+              <div className="grid grid-cols-2 gap-2">
+                {[
+                  [true, 'Cumple', 'bg-emerald-600 border-emerald-600 text-white'],
+                  [false, 'No cumple', 'bg-red-600 border-red-600 text-white'],
+                ].map(([valor, t, activo]) => (
+                  <button
+                    key={t}
+                    type="button"
+                    aria-label={`${textoControl}: ${t}`}
+                    aria-pressed={liberacion[id] === valor}
+                    onClick={() => setLiberacion((x) => ({ ...x, [id]: valor }))}
+                    className={`py-2.5 rounded-xl border text-sm font-bold transition-all ${
+                      liberacion[id] === valor ? activo : 'bg-white border-slate-200 text-slate-600'
+                    }`}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+          {noCumple && (
+            <div>
+              <label className={ESTILO_LABEL}>Acción correctiva</label>
+              <select
+                aria-label="Acción correctiva"
+                value={accionLib}
+                onChange={(e) => setAccionLib(e.target.value)}
+                className={ESTILO_INPUT}
+              >
+                <option value="">-- Elige --</option>
+                {ACCIONES_LIBERACION.map((a) => (
+                  <option key={a}>{a}</option>
+                ))}
+              </select>
+            </div>
+          )}
+          <div>
+            <label className={ESTILO_LABEL}>Quién libera</label>
+            <input
+              type="text"
+              aria-label="Quién libera"
+              value={liberadoPor}
+              onChange={(e) => setLiberadoPor(e.target.value)}
+              className={ESTILO_INPUT}
+            />
+          </div>
         </div>
       )}
 
@@ -644,7 +763,7 @@ export function GalletasAdmin() {
     return {
       dosificacion: por('Dosificación', ['batches']),
       granel: por('Producción', ['batches', 'rendimientoTeorico', 'cantidadElaborada', 'merma']),
-      decoracion: por('Decoración', ['bandejas', 'unidades']),
+      decoracion: por('Decoración', ['bandejas', 'unidades', 'merma']),
       pt: por('PT', ['cajas']),
     };
   }, [registros]);
@@ -774,6 +893,7 @@ export function GalletasAdmin() {
           columnas={[
             ['bandejas', 'Bandejas'],
             ['unidades', 'Unidades'],
+            ['merma', 'Merma'],
           ]}
         />
         <Tabla
