@@ -13,6 +13,7 @@ import {
 import { CheckCircle, ChevronRight, PackageSearch, X } from 'lucide-react';
 import { COL_CONTEOS, COL_CALENDARIO_CONTEOS, db, ES_PRUEBA } from './firebase';
 import { isoLocal } from './catalogo';
+import { useInventarioProyectado } from './stock';
 
 // Quiénes cuentan y en qué momento (solo se cuenta en esos dos momentos)
 const CONTADORES = ['Marcelino', 'Maximiliano', 'Bastián'];
@@ -33,7 +34,19 @@ const horaDe = (ts) =>
     ? ts.toDate().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })
     : '';
 
-const CuadroConteo = ({ item, previo, usuario, fecha, onCerrar }) => {
+// Lo contado frente a lo que quedará en SAP, con el stock del momento del conteo
+const Diferencia = ({ conteo, um }) => {
+  if (conteo.quedaraSap == null) return null;
+  const dif = Math.round((conteo.cantidad - conteo.quedaraSap) * 1000) / 1000;
+  return (
+    <span className={`block text-xs font-bold mt-0.5 ${dif ? 'text-red-700' : 'text-emerald-700'}`}>
+      Quedará en SAP: {numero(conteo.quedaraSap)} {um} ·{' '}
+      {dif ? `diferencia ${dif > 0 ? '+' : ''}${numero(dif)} ${um}` : 'cuadra'}
+    </span>
+  );
+};
+
+const CuadroConteo = ({ item, previo, usuario, fecha, stock, onCerrar }) => {
   const [cantidad, setCantidad] = useState(previo ? String(previo.cantidad) : '');
   const [contadoPor, setContadoPor] = useState(
     previo?.contadoPor ||
@@ -60,6 +73,11 @@ const CuadroConteo = ({ item, previo, usuario, fecha, onCerrar }) => {
       contadoPor,
       momento,
       observacion: observacion.trim() || null,
+      // Foto del stock al contar: después cambia con cada OT que se dosifica
+      stockSap: stock?.sap ?? null,
+      dosificadoSinDescontar: stock?.dosificado ?? null,
+      quedaraSap: stock?.quedara ?? null,
+      stockActualizado: stock?.actualizado ?? null,
     };
     try {
       const ref = doc(db, COL_CONTEOS, idConteo(fecha, item));
@@ -252,6 +270,15 @@ export default function ConteosBodega({ session }) {
     [fecha]
   );
 
+  const inventario = useInventarioProyectado();
+  const stockDe = (it) => {
+    if (!inventario.proyeccionLista) return null;
+    const w = inventario.articulos
+      .find((a) => a.codigo === it.codigo)
+      ?.porAlmacen.find((x) => x.almacen === it.alm);
+    return { ...(w || { sap: 0, dosificado: 0, quedara: 0 }), actualizado: inventario.datos.actualizado };
+  };
+
   const items = calendario?.items || [];
   const contados = items.filter((it) => conteos[idConteo(fecha, it)]).length;
 
@@ -312,6 +339,7 @@ export default function ConteosBodega({ session }) {
                       <span className="block font-bold text-slate-800">{it.nombre}</span>
                       <span className="text-xs font-medium text-slate-500">
                         {it.codigo} · Almacén {it.alm} · {it.um}
+                        {it.clase === 'F' ? ' · todos los días' : ''}
                       </span>
                       {c && (
                         <span className="block text-xs font-bold text-emerald-700 mt-1">
@@ -319,6 +347,7 @@ export default function ConteosBodega({ session }) {
                           {c.correcciones?.length ? ' · corregido' : ''}
                         </span>
                       )}
+                      {c && <Diferencia conteo={c} um={it.um} />}
                     </span>
                     {c ? (
                       <CheckCircle className="w-6 h-6 text-emerald-500 shrink-0" />
@@ -342,6 +371,7 @@ export default function ConteosBodega({ session }) {
           previo={conteos[idConteo(fecha, abierto)]}
           usuario={session.user}
           fecha={fecha}
+          stock={stockDe(abierto)}
           onCerrar={() => setAbierto(null)}
         />
       )}

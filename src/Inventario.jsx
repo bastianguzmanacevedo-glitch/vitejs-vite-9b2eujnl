@@ -1,8 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { doc, onSnapshot } from 'firebase/firestore';
+import React, { useMemo, useState } from 'react';
 import { AlertTriangle, ChevronDown, ChevronRight, Search } from 'lucide-react';
-import { COL_INVENTARIO, db } from './firebase';
 import { isoLocal } from './catalogo';
+import { useInventarioProyectado } from './stock';
 
 const DIAS_AVISO = 30;
 
@@ -34,29 +33,19 @@ const COLOR_ESTADO = {
 };
 
 export default function Inventario() {
-  const [datos, setDatos] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const {
+    datos,
+    articulos: conStock,
+    cargando: loading,
+    error,
+    proyeccionLista,
+  } = useInventarioProyectado();
   const [busqueda, setBusqueda] = useState('');
   const [grupo, setGrupo] = useState('');
   const [almacen, setAlmacen] = useState('');
   const [soloAlertas, setSoloAlertas] = useState(false);
+  const [soloPendientes, setSoloPendientes] = useState(false);
   const [abierto, setAbierto] = useState(null);
-
-  useEffect(
-    () =>
-      onSnapshot(
-        doc(db, COL_INVENTARIO, 'actual'),
-        (snap) => {
-          setDatos(snap.exists() ? snap.data() : null);
-          setLoading(false);
-        },
-        (err) => {
-          console.error('Error al leer el inventario:', err);
-          setLoading(false);
-        }
-      ),
-    []
-  );
 
   const hoy = isoLocal(new Date());
   const limite = (() => {
@@ -67,7 +56,7 @@ export default function Inventario() {
 
   const articulos = useMemo(
     () =>
-      (datos?.articulos || []).map((a) => {
+      conStock.map((a) => {
         const lotes = (a.lotes || []).map((l) => ({
           ...l,
           estado: estadoLote(l.vence, hoy, limite),
@@ -79,7 +68,7 @@ export default function Inventario() {
           porVencer: lotes.filter((l) => l.estado === 'por vencer').length,
         };
       }),
-    [datos, hoy, limite]
+    [conStock, hoy, limite]
   );
 
   const grupos = useMemo(
@@ -90,7 +79,7 @@ export default function Inventario() {
     () =>
       [
         ...new Set(
-          articulos.flatMap((a) => (a.almacenes || []).map((w) => w.almacen))
+          articulos.flatMap((a) => a.porAlmacen.map((w) => w.almacen))
         ),
       ].sort(),
     [articulos]
@@ -100,8 +89,8 @@ export default function Inventario() {
     const t = busqueda.trim().toLowerCase();
     return articulos.filter((a) => {
       if (grupo && a.grupo !== grupo) return false;
-      if (almacen && !(a.almacenes || []).some((w) => w.almacen === almacen))
-        return false;
+      if (almacen && !a.porAlmacen.some((w) => w.almacen === almacen)) return false;
+      if (soloPendientes && !a.dosificado) return false;
       if (soloAlertas && !a.vencidos && !a.porVencer) return false;
       if (!t) return true;
       return (
@@ -110,7 +99,7 @@ export default function Inventario() {
         a.lotes.some((l) => String(l.lote).toLowerCase().includes(t))
       );
     });
-  }, [articulos, busqueda, grupo, almacen, soloAlertas]);
+  }, [articulos, busqueda, grupo, almacen, soloAlertas, soloPendientes]);
 
   const porGrupo = useMemo(() => {
     const m = new Map();
@@ -151,6 +140,18 @@ export default function Inventario() {
             <p className="text-sm text-slate-500 font-medium">
               Desde SAP · actualizado {datos.actualizado}
             </p>
+            <p className="text-xs text-slate-500 mt-1">
+              Quedará en SAP = SAP hoy menos lo dosificado que SAP aún no descuenta.
+            </p>
+            {error ? (
+              <p className="text-xs font-bold text-red-600 mt-1">
+                No se pudo calcular lo dosificado. Revisa tu conexión a internet.
+              </p>
+            ) : (
+              !proyeccionLista && (
+                <p className="text-xs font-bold text-amber-800 mt-1">Calculando lo dosificado...</p>
+              )
+            )}
           </div>
           <div className="flex gap-2 text-center">
             <div className="px-4 py-2 rounded-2xl bg-white border border-slate-200">
@@ -224,6 +225,15 @@ export default function Inventario() {
             />
             Solo con lotes vencidos o por vencer
           </label>
+          <label className="flex items-center gap-2 text-sm font-bold text-slate-600 px-1">
+            <input
+              type="checkbox"
+              checked={soloPendientes}
+              onChange={(e) => setSoloPendientes(e.target.checked)}
+              className="w-4 h-4 accent-amber-700 [color-scheme:light]"
+            />
+            Solo con dosificado sin descontar
+          </label>
         </div>
       </div>
 
@@ -251,7 +261,7 @@ export default function Inventario() {
                     <button
                       type="button"
                       onClick={() => setAbierto(esAbierto ? null : a.codigo)}
-                      className="w-full py-3 flex items-center gap-3 text-left"
+                      className="w-full py-3 flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2 text-left"
                     >
                       {esAbierto ? (
                         <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
@@ -284,12 +294,54 @@ export default function Inventario() {
                           }`}
                         />
                       )}
-                      <span className="font-black text-slate-900 text-sm whitespace-nowrap">
-                        {numero(a.total)} {unidadCorta(a.unidad)}
+                      <span className="grid grid-cols-3 gap-2 w-full sm:w-72 shrink-0 text-right">
+                        {[
+                          ['SAP hoy', a.total, 'text-slate-900'],
+                          [
+                            'Dosificado sin descontar',
+                            proyeccionLista ? a.dosificado : null,
+                            a.dosificado ? 'text-amber-800' : 'text-slate-400',
+                          ],
+                          [
+                            'Quedará en SAP',
+                            proyeccionLista ? a.quedara : null,
+                            a.quedara < 0 ? 'text-red-600' : 'text-slate-900',
+                          ],
+                        ].map(([titulo, valor, color]) => (
+                          <span key={titulo} className="block">
+                            <span className={`block font-black text-sm whitespace-nowrap ${color}`}>
+                              {valor == null ? '...' : numero(valor)} {unidadCorta(a.unidad)}
+                            </span>
+                            <span className="block text-[10px] font-bold text-slate-400 leading-tight">
+                              {titulo}
+                            </span>
+                          </span>
+                        ))}
                       </span>
                     </button>
                     {esAbierto && (
                       <div className="pb-4 pl-7 sm:pl-24 overflow-x-auto">
+                        {proyeccionLista && a.dosificado !== 0 && (
+                          <div className="mb-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-slate-700 max-w-xl space-y-1">
+                            {a.porAlmacen.map((w) => (
+                              <p key={w.almacen}>
+                                Almacén {w.almacen}: SAP {numero(w.sap)} − dosificado{' '}
+                                {numero(w.dosificado)} ={' '}
+                                <b className={w.quedara < 0 ? 'text-red-600' : ''}>
+                                  {numero(w.quedara)}
+                                </b>
+                              </p>
+                            ))}
+                            <p className="pt-1 text-slate-500">
+                              {a.detalleDosificado
+                                .map(
+                                  (d) =>
+                                    `${d.origen}: ${numero(d.cantidad)}${d.nota ? ` (${d.nota})` : ''}`
+                                )
+                                .join(' · ')}
+                            </p>
+                          </div>
+                        )}
                         {a.lotes.length === 0 ? (
                           <p className="text-xs text-slate-400">
                             Artículo sin manejo de lotes.

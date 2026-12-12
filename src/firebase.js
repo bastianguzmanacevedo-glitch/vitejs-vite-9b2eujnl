@@ -22,6 +22,11 @@ export const storage = getStorage(app);
 const HOST_OFICIAL = 'el-espigal-ot.vercel.app';
 export const ES_PRUEBA = window.location.hostname !== HOST_OFICIAL;
 
+// Controles de amasado (P04-R13) y horneo (P04-R18): solo en la copia de prueba.
+// En la app oficial siguen en papel hasta que haya Wi-Fi en toda la panadería
+// (decisión del usuario, 12/12/2026). Para publicarlos: cambiar a true.
+export const CONTROLES_PANADERIA = ES_PRUEBA;
+
 const PREFIJO = ES_PRUEBA ? 'prueba_' : '';
 export const COL_OTS = `${PREFIJO}ordenes_trabajo`;
 export const COL_PLANIFICACION = `${PREFIJO}planificacion_ots`;
@@ -33,3 +38,6 @@ export const COL_OPERARIOS = `${PREFIJO}operarios`;
 // lo contado por los bodegueros
 export const COL_CALENDARIO_CONTEOS = `${PREFIJO}inventario_calendario`;
 export const COL_CONTEOS = `${PREFIJO}inventario_conteos`;
+// Galletas: registros de Dosificación, Producción (granel), Decoración y PT,
+// por producto y fecha (sin OT)
+export const COL_GALLETAS = `${PREFIJO}galletas_registros`;
