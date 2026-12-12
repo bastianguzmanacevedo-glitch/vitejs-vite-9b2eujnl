@@ -88,8 +88,14 @@ export default function InventarioPT() {
                 <span className="flex-1 min-w-0">
                   <span className="block font-bold text-slate-800 text-sm">{a.nombre}</span>
                   <span className="text-xs text-slate-400">{a.codigo}</span>
+                  {/* Ya facturado en SAP: no suma al stock, pero sigue allá */}
+                  {a.iceStar?.asignado > 0 && (
+                    <span className="block text-xs font-bold text-sky-700">
+                      Asignado a pedidos, aún en ICE STAR: {numero(a.iceStar.asignado)}
+                    </span>
+                  )}
                   {a.porCuadrar && (
-                    <span className="ml-2 inline-block px-2 py-0.5 rounded-md border text-[11px] font-bold text-red-700 bg-red-50 border-red-200">
+                    <span className="mt-1 inline-block px-2 py-0.5 rounded-md border text-[11px] font-bold text-red-700 bg-red-50 border-red-200">
                       Por cuadrar
                     </span>
                   )}
@@ -119,8 +125,7 @@ export default function InventarioPT() {
                   {a.iceStar && (
                     <p>
                       ICE STAR: {numero(a.iceStar.disponible)} disponibles ·{' '}
-                      {numero(a.iceStar.asignado)} asignadas · {numero(a.iceStar.bloqueado)}{' '}
-                      bloqueadas
+                      {numero(a.iceStar.bloqueado)} bloqueadas
                     </p>
                   )}
                   <p>

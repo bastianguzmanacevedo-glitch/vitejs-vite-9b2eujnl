@@ -346,7 +346,9 @@ export const useInventarioPT = () => {
     return [...new Set(packing.docs.map((r) => String(r.otNumber)))].filter((o) => !conPT.has(o));
   }, [packing.listo, packing.docs, datos]);
   const regs = useDocsDeOts(COL_OTS, candidatas);
-  const galletas = useGalletasDesde(datos ? datos.otConPTDesde || haceDias(30) : null);
+  const galletas = useGalletasDesde(
+    datos ? datos.galletasDesde || datos.otConPTDesde || haceDias(30) : null
+  );
   const listo = packing.listo && regs.listo && galletas.listo;
   const articulos = useMemo(
     () =>
