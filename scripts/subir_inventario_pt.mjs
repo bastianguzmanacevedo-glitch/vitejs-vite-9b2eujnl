@@ -4,7 +4,7 @@
 // Reemplaza el documento completo. Estructura:
 //   actualizado      'DD-MM-AAAA HH:MM' del dato de SAP
 //   iceStarInforme   fecha y hora ISO del informe de ICE STAR
-//   modoIceStar      'informe' (por defecto): ICE STAR = iceStar.disponible y fábrica = sap04 - ese disponible
+//   modoIceStar      'informe' (por defecto): ICE STAR = iceStar.disponible y fábrica = sap04 + sap06 - ese disponible
 //                    'sap06': ya se hace el traslado 04 -> 06; ICE STAR = sap06 y fábrica = sap04
 //   otConPTDesde     'AAAA-MM-DD': desde cuándo la app suma lo empacado (usa como máximo 30 días)
 //   otConPT          ['19001', ...] OT cuyo PT ya entró a SAP: su Packing no se suma

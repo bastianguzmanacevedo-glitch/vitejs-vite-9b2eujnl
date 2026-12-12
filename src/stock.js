@@ -298,7 +298,11 @@ export const calcularPT = ({ datos, packing, conControlSap, galletas }) => {
     const filas = pendientes.get(a.codigo)?.filas || [];
     const empacado = filas.reduce((s, f) => s + f.cajas, 0);
     const iceStar = porTraslado ? a.sap06 || 0 : a.iceStar?.disponible || 0;
-    const sapFabrica = porTraslado ? a.sap04 || 0 : (a.sap04 || 0) - iceStar;
+    // Con el traslado a medias, SAP reparte el stock entre 04 y 06: en modo
+    // 'informe' se usa la suma para no restar dos veces lo ya trasladado
+    const sapFabrica = porTraslado
+      ? a.sap04 || 0
+      : (a.sap04 || 0) + (a.sap06 || 0) - iceStar;
     return {
       ...a,
       empacado,
