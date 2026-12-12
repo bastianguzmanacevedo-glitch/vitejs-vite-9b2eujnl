@@ -20,7 +20,7 @@ import {
   Search,
   Trash2,
 } from 'lucide-react';
-import { COL_OTS, COL_PLANIFICACION, db, storage } from './firebase';
+import { COL_OTS, COL_PLANIFICACION, CONTROLES_PANADERIA, db, storage } from './firebase';
 import {
   borrarRegistroGalleta,
   PUESTOS_GALLETAS,
@@ -352,9 +352,9 @@ export default function Monitoreo() {
       'Mermas',
       'Carros packing',
       'Carros completos',
-      'Control amasado (P04-R13)',
-      'Control horneo (P04-R18)',
-      'Verificacion horneo',
+      ...(CONTROLES_PANADERIA
+        ? ['Control amasado (P04-R13)', 'Control horneo (P04-R18)', 'Verificacion horneo']
+        : []),
       'Linea',
       'Detalle galletas',
       'Observaciones',
@@ -387,18 +387,22 @@ export default function Monitoreo() {
         : ot.etapa === 'Packing' && ot.carros?.length
         ? 'Si'
         : '',
-      (ot.controlAmasado || [])
-        .map(
-          (b) =>
-            `Batch ${b.batch} carro ${b.carro}: agua ${b.aguaL} L, levadura ${b.levaduraG} g, masa ${b.masaKg} kg, ${b.bollos} bollos, sobrante ${b.sobranteKg} kg, merma ${b.mermaKg} kg, peso ${b.pesoUnidadG} g`
-        )
-        .join(' | '),
-      textoControlHorneo(ot.controlHorneo),
-      ot.verificacionHorneo
-        ? `${ot.verificacionHorneo.por} ${ot.verificacionHorneo.fecha}${
-            ot.verificacionHorneo.observacion ? ` - ${ot.verificacionHorneo.observacion}` : ''
-          }`
-        : '',
+      ...(CONTROLES_PANADERIA
+        ? [
+          (ot.controlAmasado || [])
+            .map(
+              (b) =>
+                `Batch ${b.batch} carro ${b.carro}: agua ${b.aguaL} L, levadura ${b.levaduraG} g, masa ${b.masaKg} kg, ${b.bollos} bollos, sobrante ${b.sobranteKg} kg, merma ${b.mermaKg} kg, peso ${b.pesoUnidadG} g`
+            )
+            .join(' | '),
+          textoControlHorneo(ot.controlHorneo),
+          ot.verificacionHorneo
+            ? `${ot.verificacionHorneo.por} ${ot.verificacionHorneo.fecha}${
+                ot.verificacionHorneo.observacion ? ` - ${ot.verificacionHorneo.observacion}` : ''
+              }`
+            : '',
+          ]
+        : []),
       ot.esGalleta ? 'Galletas' : 'Pan',
       ot.esGalleta ? textoGalleta(ot) : '',
       ot.observaciones || '',

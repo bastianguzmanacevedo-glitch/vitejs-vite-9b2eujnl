@@ -31,6 +31,7 @@ import {
   Settings,
 } from 'lucide-react';
 import {
+  CONTROLES_PANADERIA,
   CARPETA_FOTOS,
   COL_OTS,
   COL_PLANIFICACION,
@@ -41,6 +42,7 @@ import {
 import { AdminLotes, PlanificacionBodega } from './Planificacion';
 import Monitoreo from './Monitoreo';
 import Inventario from './Inventario';
+import InventarioPT from './InventarioPT';
 import ConteosBodega from './ConteosBodega';
 import Ajustes, {
   leerRecordado,
@@ -77,6 +79,23 @@ import {
   VerificacionHorneo,
 } from './ControlesCalidad';
 import Galletas, { GalletasAdmin } from './Galletas';
+
+const Pestanas = ({ opciones, valor, onCambiar }) => (
+  <div className="grid grid-cols-2 gap-1.5 p-1.5 bg-slate-200/60 rounded-2xl max-w-xl">
+    {opciones.map(([id, texto]) => (
+      <button
+        key={id}
+        type="button"
+        onClick={() => onCambiar(id)}
+        className={`py-2.5 px-2 rounded-xl text-sm font-bold transition-all ${
+          valor === id ? 'bg-white text-amber-800 shadow-sm' : 'text-slate-500'
+        }`}
+      >
+        {texto}
+      </button>
+    ))}
+  </div>
+);
 
 // Contraseña numérica del Panel Administrador SAP (y de la etapa Control SAP)
 const ADMIN_PIN = '2640';
@@ -424,6 +443,10 @@ export default function App() {
 
   // Pestañas: Bodega (registrar / planificacion), Admin (monitoreo / lotes / inventario)
   const [vistaBodega, setVistaBodega] = useState('planificacion');
+  const [vistaPacking, setVistaPacking] = useState('registrar');
+  // Inventario: en Bodega, conteos o stock; en el panel, materias primas o PT
+  const [vistaStock, setVistaStock] = useState('conteos');
+  const [inventarioAdmin, setInventarioAdmin] = useState('mp');
   const [vistaAdmin, setVistaAdmin] = useState('monitoreo');
 
   // Ajustes y modo oscuro (por dispositivo)
@@ -1049,7 +1072,7 @@ export default function App() {
       if (errorCant) {
         return setErrorMsg(`${errorCant}. Revisa el número y vuelve a ingresarlo.`);
       }
-      const errorControl = errorControlAmasado(batchesAmasadoEf);
+      const errorControl = CONTROLES_PANADERIA && errorControlAmasado(batchesAmasadoEf);
       if (errorControl) return setErrorMsg(errorControl);
     }
     if (etapa === 'Packing' && agregarPacking) {
@@ -1131,7 +1154,7 @@ export default function App() {
       return setErrorMsg('Marca la casilla "Horneado" para confirmar');
     }
     if (etapa === 'Horneado' && !esCalidadHorno) {
-      const errorHorneo = errorControlHorneo(controlHorneo);
+      const errorHorneo = CONTROLES_PANADERIA && errorControlHorneo(controlHorneo);
       if (errorHorneo) return setErrorMsg(errorHorneo);
     }
     if (esCalidadHorno && regHorneado?.controlHorneo && !verifHorneoOk) {
@@ -1682,12 +1705,14 @@ export default function App() {
           datosEtapa.cantidadProducida = lista.reduce((a, c) => a + c.cantidad, 0);
           batches = lista.map((c) => c.carro).join('-');
         }
-        datosEtapa.controlAmasado = datosControlAmasado(batchesAmasadoEf);
+        if (CONTROLES_PANADERIA) {
+          datosEtapa.controlAmasado = datosControlAmasado(batchesAmasadoEf);
+        }
       }
       if (etapa === 'Horneado') {
         datosEtapa.horneado = true;
         datosEtapa.tipoCantidad = tipoOrigen;
-        if (!esCalidadHorno) {
+        if (!esCalidadHorno && CONTROLES_PANADERIA) {
           datosEtapa.controlHorneo = datosControlHorneo(controlHorneo);
         }
         Object.assign(datosEtapa, datosCalidad);
@@ -2362,7 +2387,32 @@ export default function App() {
               </div>
             )}
 
-            {session.etapa === 'Bodega' && vistaBodega === 'planificacion' ? (
+            {session.etapa === 'Bodega' && vistaBodega === 'inventario' && (
+              <Pestanas
+                opciones={[
+                  ['conteos', 'Conteos del día'],
+                  ['stock', 'Stock SAP'],
+                ]}
+                valor={vistaStock}
+                onCambiar={setVistaStock}
+              />
+            )}
+            {session.etapa === 'Packing' && (
+              <Pestanas
+                opciones={[
+                  ['registrar', 'Registrar OT'],
+                  ['inventario', 'Inventario PT'],
+                ]}
+                valor={vistaPacking}
+                onCambiar={setVistaPacking}
+              />
+            )}
+
+            {session.etapa === 'Packing' && vistaPacking === 'inventario' ? (
+              <InventarioPT />
+            ) : session.etapa === 'Bodega' && vistaBodega === 'inventario' && vistaStock === 'stock' ? (
+              <Inventario />
+            ) : session.etapa === 'Bodega' && vistaBodega === 'planificacion' ? (
               <PlanificacionBodega session={session} />
             ) : session.etapa === 'Bodega' ? (
               // Bodega registra las OT desde la planificación; esta pestaña es
@@ -2709,7 +2759,7 @@ export default function App() {
                     </>
                   )}
 
-                  {session.etapa === 'Amasado' && (
+                  {CONTROLES_PANADERIA && session.etapa === 'Amasado' && (
                     <ControlAmasado
                       batches={controlAmasado}
                       setBatches={setControlAmasado}
@@ -2719,7 +2769,7 @@ export default function App() {
 
                   {session.etapa === 'Horneado' && bloqueDatosFaltantes()}
 
-                  {session.etapa === 'Horneado' && !esCalidadHorno && (
+                  {CONTROLES_PANADERIA && session.etapa === 'Horneado' && !esCalidadHorno && (
                     <ControlHorneo valor={controlHorneo} setValor={setControlHorneo} />
                   )}
 
@@ -3509,7 +3559,19 @@ export default function App() {
 
             {vistaAdmin === 'monitoreo' && <Monitoreo />}
             {vistaAdmin === 'lotes' && <AdminLotes />}
-            {vistaAdmin === 'inventario' && <Inventario />}
+            {vistaAdmin === 'inventario' && (
+              <>
+                <Pestanas
+                  opciones={[
+                    ['mp', 'Materias primas'],
+                    ['pt', 'Producto terminado'],
+                  ]}
+                  valor={inventarioAdmin}
+                  onCambiar={setInventarioAdmin}
+                />
+                {inventarioAdmin === 'pt' ? <InventarioPT /> : <Inventario />}
+              </>
+            )}
             {vistaAdmin === 'galletas' && <GalletasAdmin />}
           </div>
         )}
