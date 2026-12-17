@@ -1164,7 +1164,7 @@ export function AdminLotes() {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <h2 className="text-xl font-black text-slate-800">
-              Planificación y lotes
+              Pan
             </h2>
             <p className="text-sm text-slate-500 font-medium">
               {actualizado

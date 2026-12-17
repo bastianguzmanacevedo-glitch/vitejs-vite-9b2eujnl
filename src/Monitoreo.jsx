@@ -239,7 +239,7 @@ export default function Monitoreo() {
     });
     // Bodega: además de las OT registradas en Bodega, cuentan las que pasaron
     // a producción (Amasado, Horneado o Packing) sin registro en Bodega: su
-    // materia prima ya salió, igual que "Dosificadas" en Planificación y lotes.
+    // materia prima ya salió, igual que "Dosificadas" en la pestaña Pan.
     // Control de calidad y Control SAP no cuentan: pueden registrarse días después.
     const conBodega = new Set(
       registros.filter((r) => r.etapa === 'Bodega').map((r) => r.otNumber)
