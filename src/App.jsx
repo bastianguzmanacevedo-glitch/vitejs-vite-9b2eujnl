@@ -3538,9 +3538,9 @@ export default function App() {
             <div className="grid grid-cols-4 gap-1.5 p-1.5 bg-slate-200/60 rounded-2xl max-w-2xl">
               {[
                 ['monitoreo', 'Monitoreo'],
-                ['lotes', 'Planificación y lotes'],
-                ['inventario', 'Inventario'],
+                ['lotes', 'Pan'],
                 ['galletas', 'Galletas'],
+                ['inventario', 'Inventario'],
               ].map(([id, texto]) => (
                 <button
                   key={id}
