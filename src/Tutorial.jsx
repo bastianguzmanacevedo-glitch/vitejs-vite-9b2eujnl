@@ -129,6 +129,11 @@ export const TUTORIALES = {
         'Ingresa las cajas y, si hubo, las mermas. Si la OT quedó "Para selección" en el horno, las mermas son obligatorias.',
     },
     {
+      titulo: 'Sobrantes',
+      texto:
+        'Anota las unidades buenas que no completaron una caja en "Sobrantes que quedan de esta OT". Cuando las empaques con otra OT, marca "Usar sobrantes" y elige el lote: así queda registrado qué lotes se mezclaron.',
+    },
+    {
       titulo: 'Doble carro',
       texto:
         'Si la OT salió en dos carros, marca "Doble carro" y anota las cajas de cada carro. Las latas o unidades vienen de Amasado. Si un carro se mermó entero, anota 0 cajas. Si se empaca después o en otra sala, deja sus cajas en blanco: se completa ingresando la misma OT.',
