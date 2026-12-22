@@ -41,6 +41,11 @@ import {
   RESULTADOS_CALIDAD,
 } from './catalogo';
 import { DetalleCarrosPacking } from './CarrosPacking';
+import {
+  DetalleSobrantes,
+  eliminarPackingConSobrantes,
+  textoSobrantesUsados,
+} from './Sobrantes';
 
 // Carros de Packing para el CSV: "38: 81 unidades, 5 cajas | 17: pendiente"
 const textoCarrosCsv = (ot) =>
@@ -317,7 +322,9 @@ export default function Monitoreo() {
     );
     if (!confirmar) return;
     try {
-      await deleteDoc(doc(db, COL_OTS, ot.id));
+      // Si usó sobrantes de otro lote, vuelven a ese lote
+      if (ot.sobrantesUsados?.length) await eliminarPackingConSobrantes(ot);
+      else await deleteDoc(doc(db, COL_OTS, ot.id));
     } catch (err) {
       console.error('Error al eliminar la OT:', err);
       alert('Hubo un error al eliminar la OT. Inténtalo de nuevo.');
@@ -363,6 +370,9 @@ export default function Monitoreo() {
       'Fecha',
       'Hora',
       'URL Foto',
+      'Sobrantes (un)',
+      'Sobrantes por usar (un)',
+      'Sobrantes usados',
     ];
     const rows = filtrados.map((ot) => [
       ot.otNumber,
@@ -411,6 +421,9 @@ export default function Monitoreo() {
       ot.fechaStr,
       ot.horaStr,
       ot.photoURL,
+      ot.sobrantes,
+      ot.saldoSobrantes,
+      textoSobrantesUsados(ot),
     ]);
     const csv = [headers, ...rows]
       .map((r) => r.map(csvCelda).join(','))
@@ -727,6 +740,7 @@ export default function Monitoreo() {
                         )
                       )}
                       <DetalleCarrosPacking ot={ot} />
+                      <DetalleSobrantes ot={ot} />
                       {ot.controlHorneo && (
                         <span
                           className={`block text-[11px] font-medium mt-1 ${

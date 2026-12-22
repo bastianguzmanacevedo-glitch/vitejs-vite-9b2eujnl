@@ -66,6 +66,17 @@ import {
   textoCalidadHorno,
 } from './catalogo';
 import { DetalleCarrosPacking } from './CarrosPacking';
+import {
+  aplicarSobrantes,
+  BloqueSobrantes,
+  errorSobrantes,
+  hayDatosSobrantes,
+  lotesDelPan,
+  SaldoSobrantes,
+  sobrantesVacio,
+  textoSobrantesUsados,
+  useSobrantes,
+} from './Sobrantes';
 import { completarEtapasAnteriores, quitarAutomatico } from './autoEtapas';
 import {
   batchVacio,
@@ -276,6 +287,9 @@ const TarjetaOt = ({ info, amasado, horneado, packing, origen, resumenCalidad })
       `${horneado.cantidadCorregida} ${tipo}`,
     ]);
   }
+  if (packing?.sobrantesUsados?.length) {
+    filas.push(['Incluye sobrantes', textoSobrantesUsados(packing)]);
+  }
   if (packing?.mermas != null && !resumenCalidad) {
     filas.push(['Mermas en Packing', `${packing.mermas} ${tipo}`]);
   }
@@ -408,6 +422,8 @@ export default function App() {
     { carro: '', cantidad: '' },
   ]);
   const [mermas, setMermas] = useState('');
+  // Packing: sobrantes que quedan de la OT y lotes de sobrantes que se usan
+  const [sobrantes, setSobrantes] = useState(sobrantesVacio);
   // Hojas de calidad en la app: control de amasado (P04-R13, por batch),
   // control de horneo (P04-R18) y su verificación por calidad en horno
   const [controlAmasado, setControlAmasado] = useState(() => [batchVacio()]);
@@ -596,6 +612,19 @@ export default function App() {
         : ''
     );
   }, [etapaActual]);
+
+  // Sobrantes de Packing: lotes con saldo del mismo pan. Al cambiar la OT se
+  // parte de cero, para no usar lotes elegidos para otro pan
+  const { lotes: lotesSobrantes, estado: estadoSobrantes } = useSobrantes(
+    session?.role === 'operario' && etapaActual === 'Packing'
+  );
+  const panSobrantes = datosOt || { categoria: categoriaSel, variedad: variedadSel };
+  const sobrantesPan = lotesDelPan(lotesSobrantes, panSobrantes, numOt.trim());
+  // OT ya empacada: se pueden anotar solo sus sobrantes, sin agregar un carro
+  const soloSobrantes = agregarPacking && !agregaPk && hayDatosSobrantes(sobrantes);
+  useEffect(() => {
+    setSobrantes(sobrantesVacio());
+  }, [numOt]);
 
   // Al escribir la OT, trae sus registros y su planificación
   useEffect(() => {
@@ -1075,7 +1104,11 @@ export default function App() {
       const errorControl = CONTROLES_PANADERIA && errorControlAmasado(batchesAmasadoEf);
       if (errorControl) return setErrorMsg(errorControl);
     }
-    if (etapa === 'Packing' && agregarPacking) {
+    if (etapa === 'Packing') {
+      const errorSob = errorSobrantes(sobrantes, sobrantesPan, otNumber);
+      if (errorSob) return setErrorMsg(errorSob);
+    }
+    if (etapa === 'Packing' && agregarPacking && !soloSobrantes) {
       if (!agregaPk) {
         return setErrorMsg(
           `La OT #${otNumber} ya fue registrada en Packing. Si salió en otro carro, marca "Doble carro" para agregarlo.`
@@ -1518,6 +1551,12 @@ export default function App() {
         return;
       }
 
+      const quien = { operario: session.user, fechaStr, horaStr };
+      const avisoSobrantes = (campos) =>
+        (campos.sobrantesUsados ? ' Sobrantes usados descontados.' : '') +
+        (campos.sobrantes ? ` Quedaron ${sobrantes.quedan.trim()} sobrantes guardados.` : '');
+      let camposSobrantes = {};
+
       // Packing con carro pendiente: se completa el mismo registro
       const previoPacking = datosPrevios.find((d) => d.etapa === 'Packing' && !d.registroAutomatico);
       if (etapa === 'Packing' && previoPacking?.carrosCompletos === false) {
@@ -1561,7 +1600,8 @@ export default function App() {
             tipoCantidad: tipo,
           };
           if (mermas !== '') cambios.mermas = (pk.mermas || 0) + Number(mermas);
-          tx.update(refPk, cambios);
+          camposSobrantes = await aplicarSobrantes(tx, sobrantes, { previo: pk, ...quien });
+          tx.update(refPk, { ...cambios, ...camposSobrantes });
         }).catch((err) => {
           if (err.message === 'SIN_CARRO') {
             throw new Error('AVISO:Ese carro ya fue registrado por otra persona. Vuelve a ingresar la OT.');
@@ -1574,10 +1614,24 @@ export default function App() {
         await sincronizarCarrosAnteriores(datosPrevios, carros, fechaStr, horaStr);
         const pendientes = carros.filter((c) => !carroCompleto(c));
         setSuccessMsg(
-          pendientes.length
+          (pendientes.length
             ? `¡Carro ${agregados.join(' y ')} de la OT #${otNumber} registrado! Aún falta carro ${pendientes.map((c) => c.numero).join(' y ')}.`
-            : `¡Carro ${agregados.join(' y ')} registrado! La OT #${otNumber} quedó con todos sus carros empacados.`
+            : `¡Carro ${agregados.join(' y ')} registrado! La OT #${otNumber} quedó con todos sus carros empacados.`) +
+            avisoSobrantes(camposSobrantes)
         );
+        limpiarFormulario();
+        return;
+      }
+
+      // Packing ya registrado: solo se anotan sus sobrantes
+      if (etapa === 'Packing' && previoPacking && soloSobrantes) {
+        const refPk = doc(db, COL_OTS, previoPacking.id);
+        await runTransaction(db, async (tx) => {
+          const pk = (await tx.get(refPk)).data();
+          camposSobrantes = await aplicarSobrantes(tx, sobrantes, { previo: pk, ...quien });
+          if (Object.keys(camposSobrantes).length) tx.update(refPk, camposSobrantes);
+        });
+        setSuccessMsg(`¡OT #${otNumber} actualizada!${avisoSobrantes(camposSobrantes)}`);
         limpiarFormulario();
         return;
       }
@@ -1630,7 +1684,8 @@ export default function App() {
             tipoCantidad: tipo,
           };
           if (mermas !== '') cambios.mermas = (pk.mermas || 0) + Number(mermas);
-          tx.update(refPk, cambios);
+          camposSobrantes = await aplicarSobrantes(tx, sobrantes, { previo: pk, ...quien });
+          tx.update(refPk, { ...cambios, ...camposSobrantes });
         });
         await sincronizarCarrosAnteriores(datosPrevios, carros, fechaStr, horaStr);
         const pendientes = carros.filter((c) => !carroCompleto(c));
@@ -1641,7 +1696,7 @@ export default function App() {
             pendientes.length
               ? ` Aún falta carro ${pendientes.map((c) => c.numero).join(' y ')}.`
               : ''
-          }`
+          }${avisoSobrantes(camposSobrantes)}`
         );
         limpiarFormulario();
         return;
@@ -1761,7 +1816,7 @@ export default function App() {
         if (previoPk?.mermas != null) datosEtapa.mermasPacking = previoPk.mermas;
       }
 
-      await addDoc(collection(db, COL_OTS), {
+      const registro = {
         otNumber: otNumber,
         categoria,
         variedad,
@@ -1773,7 +1828,16 @@ export default function App() {
         createdAt: serverTimestamp(),
         fechaStr,
         horaStr,
-      });
+      };
+      if (etapa === 'Packing' && hayDatosSobrantes(sobrantes)) {
+        // El registro y el descuento de los lotes se guardan juntos
+        await runTransaction(db, async (tx) => {
+          camposSobrantes = await aplicarSobrantes(tx, sobrantes, quien);
+          tx.set(doc(collection(db, COL_OTS)), { ...registro, ...camposSobrantes });
+        });
+      } else {
+        await addDoc(collection(db, COL_OTS), registro);
+      }
 
       // Packing con doble carro: Amasado y Horneado reciben los carros nuevos
       if (etapa === 'Packing' && datosEtapa.carros?.length > 1) {
@@ -1823,9 +1887,9 @@ export default function App() {
           ? datosEtapa.carros.filter((c) => !carroCompleto(c)).map((c) => c.numero)
           : [];
       setSuccessMsg(
-        faltan.length
+        (faltan.length
           ? `¡OT #${otNumber} registrada en Packing! Falta carro ${faltan.join(' y ')}: se completa ingresando la misma OT.`
-          : `¡OT #${otNumber} registrada exitosamente en ${etapa}!${notaCarros}`
+          : `¡OT #${otNumber} registrada exitosamente en ${etapa}!${notaCarros}`) + avisoSobrantes(camposSobrantes)
       );
       // Se mantiene la variedad: suelen venir muchas OT seguidas de la misma
       if (pideCarro) {
@@ -2409,7 +2473,10 @@ export default function App() {
             )}
 
             {session.etapa === 'Packing' && vistaPacking === 'inventario' ? (
-              <InventarioPT />
+              <div className="space-y-6">
+                <SaldoSobrantes />
+                <InventarioPT />
+              </div>
             ) : session.etapa === 'Bodega' && vistaBodega === 'inventario' && vistaStock === 'stock' ? (
               <Inventario />
             ) : session.etapa === 'Bodega' && vistaBodega === 'planificacion' ? (
@@ -3381,6 +3448,13 @@ export default function App() {
                           )}
                         </>
                       )}
+                      <BloqueSobrantes
+                        valor={sobrantes}
+                        onCambiar={setSobrantes}
+                        disponibles={sobrantesPan}
+                        estado={estadoSobrantes}
+                        pan={panSobrantes}
+                      />
                     </>
                   )}
 
@@ -3521,6 +3595,8 @@ export default function App() {
                           ? 'Guardar control de calidad'
                           : completarPacking
                           ? 'Guardar carro pendiente'
+                          : soloSobrantes
+                          ? 'Guardar sobrantes'
                           : agregarPacking
                           ? 'Agregar carro'
                           : `Registrar OT en ${session.etapa}`}
@@ -3569,7 +3645,14 @@ export default function App() {
                   valor={inventarioAdmin}
                   onCambiar={setInventarioAdmin}
                 />
-                {inventarioAdmin === 'pt' ? <InventarioPT /> : <Inventario />}
+                {inventarioAdmin === 'pt' ? (
+                  <div className="space-y-6">
+                    <SaldoSobrantes />
+                    <InventarioPT />
+                  </div>
+                ) : (
+                  <Inventario />
+                )}
               </>
             )}
             {vistaAdmin === 'galletas' && <GalletasAdmin />}
