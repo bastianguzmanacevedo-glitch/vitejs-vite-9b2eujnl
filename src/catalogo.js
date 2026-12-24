@@ -76,6 +76,45 @@ export const CATEGORIAS_EN_LATAS = [
   'Fogaccia',
 ];
 
+// Panes por caja según las listas de materiales de SAP (24-12-2026). Si SAP
+// cambia una lista, hay que cambiarla aquí. Clave: categoría|variedad
+export const UNIDADES_POR_CAJA = {
+  'Coliza|Peruana': 81,
+  'Ciabatta coctail|Mini Ciabatta': 82,
+  'Ciabatta coctail|Mini Toscano': 82,
+  'Ciabatta coctail|Mini Cebolla': 90,
+  'Ciabatta grande|Blanca': 38,
+  'Ciabatta grande|Cebolla': 36,
+  'Fogaccia|Mini cebolla': 125,
+  'Fogaccia|Cebolla': 42,
+  'Panes de campo|Blanco': 9,
+  'Panes de campo|Integral': 9,
+  'Panes de campo|Integral linaza': 9,
+  'Hogazas|Integral linaza': 10,
+  'Hogazas|Aceituna': 8,
+  'Hogazas|Blanca semillas': 8,
+  'Hogazas|Multigrano': 8,
+  'Moldes|Integral linaza': 10,
+  'Moldes|Maravilla': 10,
+  'Moldes|Amapola': 10,
+  'Moldes|Calabaza': 10,
+  'Moldes premium|Multisemillas': 10,
+  'Moldes premium|Fibra': 10,
+  'Moldes premium|Proteína': 10,
+  'Moldes premium|Low Gi': 10,
+  'Moldes premium|Cinnamon': 18,
+};
+
+// Panes por lata. Las Fogaccias no tienen el dato confirmado: no se estiman
+export const UNIDADES_POR_LATA = {
+  'Coliza|Peruana': 30,
+  'Ciabatta coctail|Mini Ciabatta': 56,
+  'Ciabatta coctail|Mini Toscano': 56,
+  'Ciabatta coctail|Mini Cebolla': 56,
+  'Ciabatta grande|Blanca': 20,
+  'Ciabatta grande|Cebolla': 20,
+};
+
 export const COLOR_ETAPA = {
   Bodega: 'bg-blue-50 text-blue-700 border-blue-200',
   Amasado: 'bg-amber-50 text-amber-700 border-amber-200',

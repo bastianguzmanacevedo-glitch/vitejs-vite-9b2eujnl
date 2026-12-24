@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { collection, doc, onSnapshot, query, runTransaction, where } from 'firebase/firestore';
 import { COL_OTS, db } from './firebase';
-import { fechaRegistro } from './catalogo';
+import { fechaRegistro, UNIDADES_POR_CAJA, UNIDADES_POR_LATA } from './catalogo';
 
 // --- SOBRANTES DE PACKING ---
 // Unidades buenas que no completaron una caja. Se guardan en el registro de
@@ -9,6 +9,8 @@ import { fechaRegistro } from './catalogo';
 //   sobrantes            unidades que quedaron en total
 //   saldoSobrantes       las que aún no se usan
 //   sobrantesDescartados unidades dadas de baja ("no queda más de este lote")
+//   sobrantesCalculados  lo que calculó la app (puede ser negativo). Si es
+//                        distinto de `sobrantes`, Packing lo corrigió o no cuadra
 // La OT que las empaca guarda de dónde salieron:
 //   sobrantesUsados [{otNumber, origenId, cantidad, fechaOrigen, operario, fechaStr, horaStr}]
 //   (origenId null: lote que no estaba en la app, escrito a mano)
@@ -25,12 +27,52 @@ const fechaCorta = (iso) => iso.split('-').reverse().join('-');
 
 export const sobrantesVacio = () => ({
   quedan: '',
+  // true: Packing escribió la cantidad; false: vale la calculada
+  tocado: false,
   usa: false,
   // id del lote -> { cantidad, cerrar }
   lotes: {},
   otro: false,
   otroOt: '',
   otroCantidad: '',
+});
+
+// Sobrantes de una OT = liberadas - mermas + sobrantes usados - cajas x panes
+// por caja. Las cantidades en latas se pasan a unidades. Devuelve null si a ese
+// pan le falta el dato de panes por caja (o por lata): se anota a mano.
+//   estado 'ok' | 'faltan' (más cajas que panes) | 'caja' (sobra una caja o más)
+//          'aprox': panes en latas. Su caja va por peso y la cantidad cambia, así
+//          que es solo una referencia: se anota lo contado
+export function calcularSobrantes({
+  pan, tipo, producidas, rechazadas = 0, mermas = 0, usados = 0, cajas, anteriores = 0,
+}) {
+  const clave = `${pan?.categoria}|${pan?.variedad}`;
+  const porCaja = UNIDADES_POR_CAJA[clave];
+  const factor = tipo === 'latas' ? UNIDADES_POR_LATA[clave] : 1;
+  if (!porCaja || !factor) return null;
+  const liberadas = Math.max(producidas - rechazadas, 0) * factor;
+  const enMermas = mermas * factor;
+  const n = liberadas - enMermas + usados - cajas * porCaja - anteriores;
+  return {
+    n,
+    estado: tipo === 'latas' ? 'aprox' : n < 0 ? 'faltan' : n >= porCaja ? 'caja' : 'ok',
+    porCaja, liberadas, mermas: enMermas, usados, cajas, anteriores,
+  };
+}
+
+// Unidades de otros lotes elegidas en el formulario
+export const unidadesUsadas = (s) =>
+  s.usa
+    ? Object.values(s.lotes).reduce((a, e) => a + (Number(e.cantidad) || 0), 0) +
+      (s.otro ? Number(s.otroCantidad) || 0 : 0)
+    : 0;
+
+// Lo que se guarda: la cantidad escrita o, si no se tocó, la calculada (solo si
+// cuadra: un resultado negativo o de una caja o más no se suma al saldo)
+export const conCalculo = (s, calculo) => ({
+  ...s,
+  quedan: s.tocado ? s.quedan : calculo?.estado === 'ok' ? String(calculo.n) : '',
+  calculado: calculo && calculo.estado !== 'aprox' ? calculo.n : null,
 });
 
 // Lotes con saldo, en tiempo real y del más antiguo al más nuevo. Solo lee los
@@ -161,6 +203,10 @@ export async function aplicarSobrantes(tx, s, { previo = {}, operario, fechaStr,
     campos.sobrantes = (previo.sobrantes || 0) + quedan;
     campos.saldoSobrantes = (previo.saldoSobrantes || 0) + quedan;
   }
+  if (s.calculado != null) {
+    campos.sobrantesCalculados =
+      (previo.sobrantesCalculados ?? previo.sobrantes ?? 0) + s.calculado;
+  }
   if (usados.length) campos.sobrantesUsados = [...(previo.sobrantesUsados || []), ...usados];
   return campos;
 }
@@ -188,7 +234,9 @@ export const textoSobrantesUsados = (ot) =>
 
 // Detalle en Monitoreo
 export function DetalleSobrantes({ ot }) {
-  if (!ot.sobrantes && !ot.sobrantesUsados?.length) return null;
+  const calculado = ot.sobrantesCalculados;
+  const distinto = calculado != null && calculado !== (ot.sobrantes || 0);
+  if (!ot.sobrantes && !ot.sobrantesUsados?.length && !distinto) return null;
   return (
     <div className="mt-1.5 space-y-0.5 text-xs font-medium text-slate-500">
       {ot.sobrantesUsados?.length > 0 && (
@@ -203,12 +251,87 @@ export function DetalleSobrantes({ ot }) {
           {ot.sobrantesDescartados ? ` · ${ot.sobrantesDescartados} dadas de baja` : ''}
         </p>
       )}
+      {distinto && (
+        <p className="text-amber-700">
+          {calculado < 0
+            ? `No cuadra: faltan ${unidades(-calculado)} para esas cajas`
+            : `Según las cajas debían quedar ${unidades(calculado)}; Packing anotó ${ot.sobrantes || 0}`}
+        </p>
+      )}
     </div>
   );
 }
 
 // --- FORMULARIO DE PACKING ---
-export function BloqueSobrantes({ valor, onCambiar, disponibles, estado, pan }) {
+// Sobrantes que quedan: se calculan solos y Packing los corrige si no coinciden
+function QuedanSobrantes({ valor, cambiar, calculo: resultado, espera }) {
+  const aprox = resultado?.estado === 'aprox' ? resultado : null;
+  const calculo = aprox ? null : resultado;
+  const mostrado = conCalculo(valor, calculo).quedan;
+  const corregido = valor.tocado && calculo?.estado === 'ok' && valor.quedan !== String(calculo.n);
+  const cuenta = calculo && [
+    `${calculo.liberadas} liberadas`,
+    calculo.mermas ? `− ${calculo.mermas} ${calculo.mermas === 1 ? 'merma' : 'mermas'}` : '',
+    calculo.usados ? `+ ${calculo.usados} de otros lotes` : '',
+    `− ${calculo.cajas} cajas de ${calculo.porCaja}`,
+    calculo.anteriores ? `− ${calculo.anteriores} ya guardadas` : '',
+  ].filter(Boolean).join(' ');
+
+  return (
+    <div>
+      <label className={ESTILO_LABEL}>
+        Sobrantes que quedan de esta OT {calculo || espera ? '' : '(opcional)'}
+      </label>
+      <input
+        type="number"
+        min="0"
+        inputMode="numeric"
+        aria-label="Sobrantes que quedan"
+        value={mostrado}
+        onChange={(e) => cambiar({ quedan: e.target.value, tocado: true })}
+        placeholder={espera ? 'Se calcula solo' : 'Unidades'}
+        className={`${ESTILO_INPUT} ${mostrado ? 'text-slate-900 !font-bold' : ''}`}
+      />
+      {espera && <p className="mt-1 text-[11px] text-slate-500">{espera}</p>}
+      {calculo && <p className="mt-1 text-[11px] text-slate-500">{cuenta}</p>}
+      {calculo?.estado === 'ok' && !corregido && (
+        <p className="text-[11px] text-slate-500">
+          Cuéntalos: si no coinciden, revisa las mermas o corrige el número.
+        </p>
+      )}
+      {corregido && (
+        <button
+          type="button"
+          onClick={() => cambiar({ quedan: '', tocado: false })}
+          className="mt-1 text-xs font-bold text-sky-700"
+        >
+          Volver a lo calculado ({calculo.n})
+        </button>
+      )}
+      {calculo && calculo.estado !== 'ok' && (
+        <p className="mt-2 p-3 rounded-xl border border-amber-300 bg-amber-50 text-xs font-medium text-amber-900">
+          {calculo.estado === 'faltan'
+            ? `No cuadra: para esas cajas faltan ${unidades(-calculo.n)}. Revisa las cajas o marca "Usar sobrantes" si usaste de otro lote.`
+            : `No cuadra: quedarían ${unidades(calculo.n)}, una caja completa o más. Revisa las cajas y las mermas.`}{' '}
+          Si está bien así, anota los sobrantes que tienes: si no, no se suma nada.
+        </p>
+      )}
+      {aprox && (
+        <p className="mt-1 text-[11px] text-slate-500">
+          {aprox.n >= 0 ? `Referencia: cerca de ${unidades(aprox.n)}, con cajas de ${aprox.porCaja}. ` : ''}
+          En este pan la cantidad por caja varía: cuenta los sobrantes y anótalos.
+        </p>
+      )}
+      {!calculo && !espera && (
+        <p className="mt-1 text-[11px] text-slate-500">
+          Unidades buenas que no completaron una caja y se guardan para después. No son mermas.
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function BloqueSobrantes({ valor, onCambiar, disponibles, estado, pan, calculo, espera }) {
   const cambiar = (cambios) => onCambiar({ ...valor, ...cambios });
   const total = disponibles.reduce((a, l) => a + l.saldoSobrantes, 0);
   const cambiarLote = (id, cambios) =>
@@ -379,22 +502,7 @@ export function BloqueSobrantes({ valor, onCambiar, disponibles, estado, pan }) 
         )}
       </div>
 
-      <div>
-        <label className={ESTILO_LABEL}>Sobrantes que quedan de esta OT (opcional)</label>
-        <input
-          type="number"
-          min="0"
-          inputMode="numeric"
-          aria-label="Sobrantes que quedan"
-          value={valor.quedan}
-          onChange={(e) => cambiar({ quedan: e.target.value })}
-          placeholder="Unidades"
-          className={ESTILO_INPUT}
-        />
-        <p className="mt-1 text-[11px] text-slate-500">
-          Unidades buenas que no completaron una caja y se guardan para después. No son mermas.
-        </p>
-      </div>
+      <QuedanSobrantes valor={valor} cambiar={cambiar} calculo={calculo} espera={espera} />
     </div>
   );
 }
