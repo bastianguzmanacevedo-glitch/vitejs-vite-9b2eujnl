@@ -131,7 +131,7 @@ export const TUTORIALES = {
     {
       titulo: 'Sobrantes',
       texto:
-        'Anota las unidades buenas que no completaron una caja en "Sobrantes que quedan de esta OT". Cuando las empaques con otra OT, marca "Usar sobrantes" y elige el lote: así queda registrado qué lotes se mezclaron.',
+        'Al ingresar las cajas y las mermas, la app calcula cuántas unidades buenas quedan sin completar una caja y las guarda con su lote. Cuéntalas y corrige el número si no coincide. En los panes en latas, cuéntalas y anótalas tú. Cuando las empaques con otra OT, marca "Usar sobrantes" y elige el lote: así queda registrado qué lotes se mezclaron.',
     },
     {
       titulo: 'Doble carro',

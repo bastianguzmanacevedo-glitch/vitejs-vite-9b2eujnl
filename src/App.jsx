@@ -69,12 +69,15 @@ import { DetalleCarrosPacking } from './CarrosPacking';
 import {
   aplicarSobrantes,
   BloqueSobrantes,
+  calcularSobrantes,
+  conCalculo,
   errorSobrantes,
   hayDatosSobrantes,
   lotesDelPan,
   SaldoSobrantes,
   sobrantesVacio,
   textoSobrantesUsados,
+  unidadesUsadas,
   useSobrantes,
 } from './Sobrantes';
 import { completarEtapasAnteriores, quitarAutomatico } from './autoEtapas';
@@ -622,6 +625,88 @@ export default function App() {
   const sobrantesPan = lotesDelPan(lotesSobrantes, panSobrantes, numOt.trim());
   // OT ya empacada: se pueden anotar solo sus sobrantes, sin agregar un carro
   const soloSobrantes = agregarPacking && !agregaPk && hayDatosSobrantes(sobrantes);
+  // Sobrantes calculados con las cajas. `carros` y `pk`: al completar un carro
+  // pendiente, los de la última lectura del registro (otra sala pudo guardar)
+  const rechazadasHorno = (producidas) =>
+    regHorneado?.resultadoCalidad === 'parcial'
+      ? regHorneado.unidadesRechazadas || 0
+      : regHorneado?.resultadoCalidad === 'rechazada'
+      ? producidas
+      : 0;
+  const calcularConCarros = (carros, pk) => {
+    const producidas = carros.reduce((a, c) => a + Number(c.cantidad), 0);
+    return calcularSobrantes({
+      pan: panSobrantes,
+      tipo: pk?.tipoCantidadTotal || tipoPk,
+      producidas,
+      rechazadas: rechazadasHorno(producidas),
+      mermas: (pk?.mermas || 0) + Number(mermas || 0),
+      usados:
+        unidadesUsadas(sobrantes) +
+        (pk?.sobrantesUsados || []).reduce((a, u) => a + u.cantidad, 0),
+      cajas: carros.reduce((a, c) => a + Number(c.cajas), 0),
+      anteriores: pk?.sobrantes || 0,
+    });
+  };
+  // { calculo } o { espera: qué falta para calcular }; {} si se anota a mano
+  const estadoCalculo = () => {
+    if (etapaActual !== 'Packing' || !otCargada || infoVigente.error) return {};
+    if (agregarPacking && !agregaPk) return {};
+    // Sin panes por caja de este pan no hay cálculo
+    const prueba = calcularSobrantes({
+      pan: panSobrantes,
+      tipo: tipoCantidad,
+      producidas: 0,
+      cajas: 0,
+    });
+    if (!prueba) return {};
+    const entero = (v) => ES_ENTERO.test(String(v ?? '').trim());
+    if (mermas !== '' && !entero(mermas)) return { espera: 'Revisa las mermas.' };
+    if (mermasObligatorias && mermas === '' && !regPacking?.mermas) {
+      return { espera: 'Ingresa las cajas y las mermas para calcularlos.' };
+    }
+    if (agregarPacking) {
+      // Solo el carro nuevo: lo anterior ya se guardó con sus sobrantes
+      if (!entero(nuevoPkEf.cantidad) || !entero(nuevoPkEf.cajas)) {
+        return { espera: 'Ingresa las cajas para calcularlos.' };
+      }
+      return {
+        calculo: calcularSobrantes({
+          pan: panSobrantes,
+          tipo: tipoPk,
+          producidas: Number(nuevoPkEf.cantidad),
+          mermas: Number(mermas || 0),
+          usados: unidadesUsadas(sobrantes),
+          cajas: Number(nuevoPkEf.cajas),
+        }),
+      };
+    }
+    if (dobleCarro || completarPacking) {
+      if (!carrosPkEf.every((c) => entero(c.cantidad) && entero(c.cajas))) {
+        return { espera: 'Se calculan al completar las cajas del último carro.' };
+      }
+      return { calculo: calcularConCarros(carrosPkEf, completarPacking ? regPacking : null) };
+    }
+    const producidas = pideAmasado
+      ? amFalta[0].cantidad
+      : regHorneado?.cantidadCorregida ?? regAmasado?.cantidadProducida;
+    if (!entero(producidas)) return {};
+    if (!entero(cajas)) return { espera: 'Ingresa las cajas para calcularlos.' };
+    return {
+      calculo: calcularSobrantes({
+        pan: panSobrantes,
+        tipo: tipoCantidad,
+        producidas: Number(producidas),
+        rechazadas: rechazadasHorno(Number(producidas)),
+        mermas: Number(mermas || 0),
+        usados: unidadesUsadas(sobrantes),
+        cajas: Number(cajas),
+      }),
+    };
+  };
+  const { calculo: calculoSobrantes, espera } = estadoCalculo();
+  // En latas el cálculo es solo una referencia: no se promete
+  const esperaSobrantes = tipoCantidad === 'latas' ? '' : espera;
   useEffect(() => {
     setSobrantes(sobrantesVacio());
   }, [numOt]);
@@ -1554,8 +1639,12 @@ export default function App() {
       const quien = { operario: session.user, fechaStr, horaStr };
       const avisoSobrantes = (campos) =>
         (campos.sobrantesUsados ? ' Sobrantes usados descontados.' : '') +
-        (campos.sobrantes ? ` Quedaron ${sobrantes.quedan.trim()} sobrantes guardados.` : '');
+        (Number(sobGuardar.quedan) > 0
+          ? ` ${Number(sobGuardar.quedan) === 1 ? 'Quedó 1 sobrante guardado' : `Quedaron ${sobGuardar.quedan.trim()} sobrantes guardados`}.`
+          : '');
       let camposSobrantes = {};
+      // Con la cantidad escrita o, si no se tocó, la calculada
+      let sobGuardar = conCalculo(sobrantes, calculoSobrantes);
 
       // Packing con carro pendiente: se completa el mismo registro
       const previoPacking = datosPrevios.find((d) => d.etapa === 'Packing' && !d.registroAutomatico);
@@ -1600,7 +1689,11 @@ export default function App() {
             tipoCantidad: tipo,
           };
           if (mermas !== '') cambios.mermas = (pk.mermas || 0) + Number(mermas);
-          camposSobrantes = await aplicarSobrantes(tx, sobrantes, { previo: pk, ...quien });
+          sobGuardar = conCalculo(
+            sobrantes,
+            carros.every(carroCompleto) ? calcularConCarros(carros, pk) : null
+          );
+          camposSobrantes = await aplicarSobrantes(tx, sobGuardar, { previo: pk, ...quien });
           tx.update(refPk, { ...cambios, ...camposSobrantes });
         }).catch((err) => {
           if (err.message === 'SIN_CARRO') {
@@ -1628,7 +1721,7 @@ export default function App() {
         const refPk = doc(db, COL_OTS, previoPacking.id);
         await runTransaction(db, async (tx) => {
           const pk = (await tx.get(refPk)).data();
-          camposSobrantes = await aplicarSobrantes(tx, sobrantes, { previo: pk, ...quien });
+          camposSobrantes = await aplicarSobrantes(tx, sobGuardar, { previo: pk, ...quien });
           if (Object.keys(camposSobrantes).length) tx.update(refPk, camposSobrantes);
         });
         setSuccessMsg(`¡OT #${otNumber} actualizada!${avisoSobrantes(camposSobrantes)}`);
@@ -1684,7 +1777,7 @@ export default function App() {
             tipoCantidad: tipo,
           };
           if (mermas !== '') cambios.mermas = (pk.mermas || 0) + Number(mermas);
-          camposSobrantes = await aplicarSobrantes(tx, sobrantes, { previo: pk, ...quien });
+          camposSobrantes = await aplicarSobrantes(tx, sobGuardar, { previo: pk, ...quien });
           tx.update(refPk, { ...cambios, ...camposSobrantes });
         });
         await sincronizarCarrosAnteriores(datosPrevios, carros, fechaStr, horaStr);
@@ -1829,10 +1922,10 @@ export default function App() {
         fechaStr,
         horaStr,
       };
-      if (etapa === 'Packing' && hayDatosSobrantes(sobrantes)) {
+      if (etapa === 'Packing' && (hayDatosSobrantes(sobGuardar) || sobGuardar.calculado != null)) {
         // El registro y el descuento de los lotes se guardan juntos
         await runTransaction(db, async (tx) => {
-          camposSobrantes = await aplicarSobrantes(tx, sobrantes, quien);
+          camposSobrantes = await aplicarSobrantes(tx, sobGuardar, quien);
           tx.set(doc(collection(db, COL_OTS)), { ...registro, ...camposSobrantes });
         });
       } else {
@@ -3454,6 +3547,8 @@ export default function App() {
                         disponibles={sobrantesPan}
                         estado={estadoSobrantes}
                         pan={panSobrantes}
+                        calculo={calculoSobrantes}
+                        espera={esperaSobrantes}
                       />
                     </>
                   )}
