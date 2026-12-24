@@ -105,7 +105,8 @@ export const UNIDADES_POR_CAJA = {
   'Moldes premium|Cinnamon': 18,
 };
 
-// Panes por lata. Las Fogaccias no tienen el dato confirmado: no se estiman
+// Panes por lata. Las Fogaccias son los mismos panes que las Ciabattas de
+// cebolla (solo cambia el nombre, por pedido de Tottus)
 export const UNIDADES_POR_LATA = {
   'Coliza|Peruana': 30,
   'Ciabatta coctail|Mini Ciabatta': 56,
@@ -113,6 +114,8 @@ export const UNIDADES_POR_LATA = {
   'Ciabatta coctail|Mini Cebolla': 56,
   'Ciabatta grande|Blanca': 20,
   'Ciabatta grande|Cebolla': 20,
+  'Fogaccia|Mini cebolla': 56,
+  'Fogaccia|Cebolla': 20,
 };
 
 export const COLOR_ETAPA = {
