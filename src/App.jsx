@@ -1636,7 +1636,7 @@ export default function App() {
         return;
       }
 
-      const quien = { operario: session.user, fechaStr, horaStr };
+      const quien = { pan: panSobrantes, operario: session.user, fechaStr, horaStr };
       const avisoSobrantes = (campos) =>
         (campos.sobrantesUsados ? ' Sobrantes usados descontados.' : '') +
         (Number(sobGuardar.quedan) > 0

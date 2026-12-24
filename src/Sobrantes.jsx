@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { collection, doc, onSnapshot, query, runTransaction, where } from 'firebase/firestore';
 import { COL_OTS, db } from './firebase';
-import { fechaRegistro, UNIDADES_POR_CAJA, UNIDADES_POR_LATA } from './catalogo';
+import { fechaRegistro, nombresDelPan, UNIDADES_POR_CAJA, UNIDADES_POR_LATA } from './catalogo';
 
 // --- SOBRANTES DE PACKING ---
 // Unidades buenas que no completaron una caja. Se guardan en el registro de
@@ -13,6 +13,7 @@ import { fechaRegistro, UNIDADES_POR_CAJA, UNIDADES_POR_LATA } from './catalogo'
 //                        distinto de `sobrantes`, Packing lo corrigió o no cuadra
 // La OT que las empaca guarda de dónde salieron:
 //   sobrantesUsados [{otNumber, origenId, cantidad, fechaOrigen, operario, fechaStr, horaStr}]
+//   (panOrigen: solo si el lote tiene otro nombre, ej. Fogaccia con Ciabatta cebolla)
 //   (origenId null: lote que no estaba en la app, escrito a mano)
 // Siempre en unidades, también en los panes que Amasado cuenta en latas.
 
@@ -23,6 +24,9 @@ const ESTILO_LABEL =
   'block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5';
 
 const unidades = (n) => `${n} ${n === 1 ? 'unidad' : 'unidades'}`;
+const nombreClave = (clave) => clave.replace('|', ' ');
+const claveDe = (pan) => `${pan.categoria}|${pan.variedad}`;
+const nombreDe = (pan) => nombreClave(claveDe(pan));
 const fechaCorta = (iso) => iso.split('-').reverse().join('-');
 
 export const sobrantesVacio = () => ({
@@ -103,12 +107,10 @@ export function useSobrantes(activo) {
   return { lotes, estado };
 }
 
+// Lotes que sirven para ese pan, también los del mismo pan con otro nombre
 export const lotesDelPan = (lotes, pan, otNumber) =>
   pan?.categoria && pan?.variedad
-    ? lotes.filter(
-        (l) =>
-          l.categoria === pan.categoria && l.variedad === pan.variedad && l.otNumber !== otNumber
-      )
+    ? lotes.filter((l) => nombresDelPan(pan).includes(claveDe(l)) && l.otNumber !== otNumber)
     : [];
 
 export const hayDatosSobrantes = (s) => s.quedan.trim() !== '' || s.usa;
@@ -150,7 +152,7 @@ export function errorSobrantes(s, disponibles, otNumber) {
 // Dentro de la transacción que guarda el Packing: descuenta de cada lote lo
 // usado y devuelve los campos que se agregan al registro. `previo` es el
 // registro ya guardado, si existe. Lee antes de escribir (lo exige Firestore).
-export async function aplicarSobrantes(tx, s, { previo = {}, operario, fechaStr, horaStr }) {
+export async function aplicarSobrantes(tx, s, { previo = {}, pan, operario, fechaStr, horaStr }) {
   const usados = [];
   const escribir = [];
   if (s.usa) {
@@ -177,6 +179,7 @@ export async function aplicarSobrantes(tx, s, { previo = {}, operario, fechaStr,
           origenId: id,
           cantidad,
           fechaOrigen: lote.fechaStr || '',
+          ...(pan && claveDe(lote) !== claveDe(pan) ? { panOrigen: nombreDe(lote) } : {}),
           operario,
           fechaStr,
           horaStr,
@@ -230,7 +233,9 @@ export async function eliminarPackingConSobrantes(registro) {
 }
 
 export const textoSobrantesUsados = (ot) =>
-  (ot?.sobrantesUsados || []).map((u) => `OT ${u.otNumber}: ${u.cantidad} un`).join(' · ');
+  (ot?.sobrantesUsados || [])
+    .map((u) => `OT ${u.otNumber}${u.panOrigen ? ` (${u.panOrigen})` : ''}: ${u.cantidad} un`)
+    .join(' · ');
 
 // Detalle en Monitoreo
 export function DetalleSobrantes({ ot }) {
@@ -343,7 +348,8 @@ export function BloqueSobrantes({ valor, onCambiar, disponibles, estado, pan, ca
     cambiar({ lotes });
   };
 
-  const nombrePan = pan?.variedad ? `${pan.categoria} ${pan.variedad}` : 'este pan';
+  const nombres = pan?.variedad ? nombresDelPan(pan) : [];
+  const nombrePan = nombres.map(nombreClave).join(' o ');
   let resumen = `No hay sobrantes registrados de ${nombrePan}`;
   if (!pan?.variedad) resumen = 'Ingresa la OT para ver los sobrantes de ese pan';
   else if (estado === 'cargando') resumen = 'Buscando sobrantes...';
@@ -387,6 +393,7 @@ export function BloqueSobrantes({ valor, onCambiar, disponibles, estado, pan, ca
             {disponibles.length > 0 && (
               <p className="text-xs text-slate-600">
                 Marca el lote que vas a usar. El más antiguo está primero.
+                {nombres.length > 1 && ' Es el mismo pan con otro nombre: puedes usar cualquiera.'}
               </p>
             )}
             {disponibles.map((l) => {
@@ -411,7 +418,8 @@ export function BloqueSobrantes({ valor, onCambiar, disponibles, estado, pan, ca
                         Lote OT {l.otNumber}
                       </span>
                       <span className="block text-xs text-slate-500">
-                        Empacado el {fechaCorta(l.fecha)}
+                        {nombres.length > 1 && `${nombreDe(l)} · `}Empacado el{' '}
+                        {fechaCorta(l.fecha)}
                       </span>
                     </span>
                     <span className="text-right shrink-0">
@@ -513,7 +521,7 @@ export function SaldoSobrantes() {
   const grupos = useMemo(() => {
     const g = new Map();
     lotes.forEach((l) => {
-      const k = `${l.categoria} · ${l.variedad}`;
+      const k = nombresDelPan(l).map((c) => c.replace('|', ' · ')).join(' / ');
       g.set(k, [...(g.get(k) || []), l]);
     });
     return [...g].sort((a, b) => a[0].localeCompare(b[0]));
@@ -540,7 +548,8 @@ export function SaldoSobrantes() {
                 <p className="text-sm font-bold text-slate-800">{pan}</p>
                 {ls.map((l) => (
                   <p key={l.id} className="text-xs text-slate-500">
-                    Lote OT {l.otNumber} · {fechaCorta(l.fecha)} · {l.saldoSobrantes} un
+                    Lote OT {l.otNumber}
+                    {nombresDelPan(l).length > 1 && ` · ${nombreDe(l)}`} · {fechaCorta(l.fecha)} · {l.saldoSobrantes} un
                   </p>
                 ))}
               </div>

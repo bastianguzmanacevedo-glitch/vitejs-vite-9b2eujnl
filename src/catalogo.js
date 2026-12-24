@@ -118,6 +118,19 @@ export const UNIDADES_POR_LATA = {
   'Fogaccia|Cebolla': 20,
 };
 
+// Mismo pan con otro nombre por pedido del cliente: Packing guarda sus sobrantes
+// mezclados y puede usar los de uno en una OT del otro
+const MISMO_PAN = [
+  ['Ciabatta coctail|Mini Cebolla', 'Fogaccia|Mini cebolla'],
+  ['Ciabatta grande|Cebolla', 'Fogaccia|Cebolla'],
+];
+
+// Todos los nombres de ese pan ('categoría|variedad'), incluido el propio
+export const nombresDelPan = (pan) => {
+  const clave = `${pan.categoria}|${pan.variedad}`;
+  return MISMO_PAN.find((g) => g.includes(clave)) || [clave];
+};
+
 export const COLOR_ETAPA = {
   Bodega: 'bg-blue-50 text-blue-700 border-blue-200',
   Amasado: 'bg-amber-50 text-amber-700 border-amber-200',
